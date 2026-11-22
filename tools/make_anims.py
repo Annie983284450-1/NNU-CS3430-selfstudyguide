@@ -97,6 +97,16 @@ ANIMS = [
      "Step through the two requests yourself: the platter turns to scale, and the table fills in one part at a time."),
     ("w11/class-2.md", "sec-6-7", "w11sptf", "end",
      "Step through both runs yourself: the slow arm, which goes to sector 16 first, and the fast arm, which goes to sector 8 first."),
+    # Week 12, class 1
+    ("w12/class-1.md", "sec-2-5", "w12offset", "after:Check the arithmetic a second way.",
+     "Step through the run yourself: one call at a time, the entry's offset and the bar move together."),
+    ("w12/class-1.md", "sec-3-7", "w12links", "after:Now the puzzle of",
+     "Step through the seven steps yourself: every ln adds an entry, every rm removes one, and the count follows."),
+    ("w12/class-1.md", "sec-3-10", "w12symlink", "after:7. **`cat file2` again.**",
+     "Step through it yourself: the five steps of cat file2, then rm file and the look-up that fails."),
+    # Week 12, class 2
+    ("w12/class-2.md", "sec-6-4", "w12readpath", "after:And look at the two bitmap columns",
+     "Step through the eleven requests yourself, in order, and check the tally of each structure at the end."),
     # Q&A pages: an answer that explains the same process gets the same animation, right after its figure.
     # Each Q&A page sits on the week whose guide teaches its chapter: w08/qa.md chapter 28, w09/qa.md chapters 29 to 31,
     # w10/qa.md chapters 32 and 33 (its three animations are in w10qa.js).

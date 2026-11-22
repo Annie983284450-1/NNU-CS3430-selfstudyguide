@@ -75,7 +75,7 @@
 <path d="M352,822 C368,822 368,822 384,822" fill="none" stroke="#1f6f8b" stroke-width="1.4"/>
 <rect x="248" y="808" width="104" height="26" rx="13" fill="#ffffff" stroke="#1f6f8b" stroke-width="1.5"/>
 <text x="300.0" y="826" text-anchor="middle" font-family="Source Sans 3, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#1f6f8b">The steps</text>
-<a href="#summary-1" class="cmap-link"><title>The answer</title><rect x="384" y="847" width="400" height="61" rx="6" fill="#eef7f4" stroke="#2a7a6b" stroke-width="1.1"/><text x="394" y="863" font-family="Source Sans 3, Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#1b2430">The answer: They cost holes: 24 KB free and a 20 KB request</text><text x="394" y="878" font-family="Source Sans 3, Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#1b2430">refused between segments, 20 bytes free and a 15-byte request</text><text x="394" y="893" font-family="Source Sans 3, Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#1b2430">refused inside one heap. Compaction is too expensive. …</text></a>
+<a href="#summary-1" class="cmap-link"><title>The answer</title><rect x="384" y="847" width="400" height="61" rx="6" fill="#eef7f4" stroke="#2a7a6b" stroke-width="1.1"/><text x="394" y="863" font-family="Source Sans 3, Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#1b2430">The answer: They cost holes: 40 KB free and a 28 KB request</text><text x="394" y="878" font-family="Source Sans 3, Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#1b2430">refused between segments, 28 bytes free and a 20-byte request</text><text x="394" y="893" font-family="Source Sans 3, Helvetica Neue, Arial, sans-serif" font-size="11.5" fill="#1b2430">refused inside one heap. Compaction is too expensive. …</text></a>
 <path d="M352,878 C368,878 368,878 384,878" fill="none" stroke="#2a7a6b" stroke-width="1.4"/>
 <rect x="248" y="864" width="104" height="26" rx="13" fill="#ffffff" stroke="#2a7a6b" stroke-width="1.5"/>
 <text x="300.0" y="882" text-anchor="middle" font-family="Source Sans 3, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="700" fill="#2a7a6b">What it settles</text>
@@ -158,135 +158,129 @@ Before any fix, the problem, stated the way the textbook states it and the way e
 Where it breaks: The whole address space is moved as one block. The empty region between heap and stack is inside that block, so it takes physical memory while holding nothing, and no other process can use that memory either. Figure 1.1 draws it.
 
 <figure markdown="1">
-![Figure 1.1. Left: one process's 16 KB address space, as it sees itself. Right: the same space placed in a 64 KB physical memory by base and bounds; the red bar marks the free middle, never used and still occupying real RAM.](figs/p_middle_drawing.svg){width=80%}
-<figcaption markdown="1">Figure 1.1. Left: one process's 16 KB address space, as it sees itself. Right: the same space placed in a 64 KB physical memory by base and bounds; the red bar marks the free middle, never used and still occupying real RAM.</figcaption>
+![Figure 1.1. Top: one process's 32 KB address space, as it sees itself. Bottom: the same space placed whole in a 128 KB physical memory by base and bounds; the red bars mark the two empty stretches, never used and still occupying real RAM.](figs/p_middle_drawing.svg){width=100%}
+<figcaption markdown="1">Figure 1.1. Top: one process's 32 KB address space, as it sees itself. Bottom: the same space placed whole in a 128 KB physical memory by base and bounds; the red bars mark the two empty stretches, never used and still occupying real RAM.</figcaption>
 </figure>
 
-On the left is the address space as the process sees it, the 16 KB drawing used all week: code, heap, a big free region, stack. On the right is physical memory with the OS at the bottom of the addresses (0 KB is at the top of the drawing). Base and bounds moves the whole strip, free region included, to wherever the base register says. So the free middle occupies physical memory too. Real sizes make it worse. The address space we measured last week was 128 TiB on a machine with 7.8 GiB of RAM, about 16,710 to 1 (Part 0 does the division). With one base and one bound, that process could not even be loaded.
+On the top strip is the address space as the process sees it, the 32 KB drawing used in this class: code, a gap, heap, a big free region, stack. (It is four times last week's 8 KB one, so that the numbers of this class come out round.) The bottom strip is physical memory, 128 KB, with the OS in the first 32 KB. Base and bounds moves the whole strip, empty stretches included, to wherever the base register says, here 48 KB. So the empty stretches occupy physical memory too: 5 KB between code and heap and 16 KB between heap and stack, 21 KB of the 32. Real sizes make it worse. The address space we measured last week was 128 TiB on a machine with 7.8 GiB of RAM, about 16,710 to 1 (Part 0 does the division). With one base and one bound, that process could not even be loaded.
 
-So what we need: a way to move the process in pieces, so that the empty part is never moved at all. The strip has three used pieces and one empty one. Move the three used pieces separately, and never move the empty one.
+So what we need: a way to move the process in pieces, so that the empty part is never moved at all. The strip has three used pieces and two empty ones. Move the three used pieces separately, and never move the empty ones.
 
 The shape of the answer, before the answer: instead of one pair of registers for the whole address space, some way to describe each used piece on its own, so that each can be put anywhere in physical memory and the empty part is described by nothing at all.
 
 ### 1.2 <span class="lbl lbl-concept">Concept</span> Segmentation: one base and bounds pair per segment {#sec-1-2 data-toc-label="1.2 [Concept] Segmentation: one base and bounds pair per segment"}
 
-The previous section ended with the shape of the answer: describe each used piece on its own. Chapter 16 of the textbook states the problem as its **crux**, its word for the one question a chapter is built around:
+The previous section ended with the shape of the answer: describe each used piece on its own. Chapter 16 of the textbook builds on exactly this question, which it calls its **crux** (its word for the one question a chapter is built around): how can the system support a large address space when most of it, the stretch between the heap and the stack, may be empty? (OSTEP chapter 16.)
 
-!!! crux "The crux: how to support a large address space"
-
-    How do we support a large address space with (potentially) a lot of free space between the stack and the heap? (OSTEP chapter 16)
-
-The idea is called **segmentation**. Instead of one base and bounds pair in the MMU, keep one pair for each logical segment of the address space. A **segment** is a contiguous portion of the address space (one unbroken stretch of addresses) of a particular length. Our address space has three: the code, the heap and the stack. Each segment gets its own base, saying where that segment starts in physical memory, and its own bound, saying how long it is. So each used piece can be put anywhere in physical memory on its own, and the empty part between heap and stack is never given physical memory at all.
+The idea is called **segmentation**. Instead of one base and bounds pair in the MMU, keep one pair for each logical segment of the address space. A **segment** is a contiguous portion of the address space (one unbroken stretch of addresses) of a particular length. Our address space has three: the code, the heap and the stack. Each segment gets its own base, saying where that segment starts in physical memory, and its own bound, saying how long it is. So each used piece can be put anywhere in physical memory on its own, and the empty parts are never given physical memory at all.
 
 <figure markdown="1">
-![Figure 1.2. OSTEP Figure 16.1 redrawn: the 16 KB address space to scale, with how much of each segment is used.](figs/fig161.svg){width=44%}
-<figcaption markdown="1">Figure 1.2. OSTEP Figure 16.1 redrawn: the 16 KB address space to scale, with how much of each segment is used.</figcaption>
+![Figure 1.2. Our 32 KB address space to scale, with how much of each segment is used. Our own sizes, after the idea of OSTEP Figure 16.1.](figs/fig161.svg){width=100%}
+<figcaption markdown="1">Figure 1.2. Our 32 KB address space to scale, with how much of each segment is used. Our own sizes, after the idea of OSTEP Figure 16.1.</figcaption>
 </figure>
 
-Figure 1.2 is OSTEP Figure 16.1, drawn to scale (the textbook writes KB without a space in its figures: 2KB means 2 KB). The code takes 0 to 2 KB, 2 KB used. The heap starts at 4 KB and uses 3 KB, up to 7 KB. The stack takes the last 2 KB, from 14 KB to 16 KB. From 7 KB to 14 KB nothing is there: 14 − 7 = 7 KB of the 16 KB is empty, plus the 2 KB gap between code and heap (4 − 2 = 2). With a pair per segment, the 7 KB hole never gets memory. An address space with big empty regions like this is called **sparse**, and segmentation is what makes a sparse address space cheap.
+Figure 1.2 is drawn to scale. The code takes 0 to 3 KB, 3 KB used. The heap starts at 8 KB and uses 5 KB, up to 13 KB. The stack takes the last 3 KB, from 29 KB to 32 KB. From 13 KB to 29 KB nothing is there: 29 − 13 = 16 KB of the 32 KB is empty, plus the 5 KB gap between code and heap (8 − 3 = 5). With a pair per segment, neither hole ever gets memory. An address space with big empty regions like this is called **sparse**, and segmentation is what makes a sparse address space cheap. (The textbook's own example, OSTEP Figure 16.1, is a 16 KB address space with other sizes; the idea is the same.)
 
 The idea is old: it goes back to the early 1960s. It also gave C programmers a famous word, segmentation fault, which [Extra 2](#extra-2) explains. What segmentation still has to settle is the arithmetic: given an address, which pair does the hardware use, and what does it add the base to? The next section asks you to try it before it is explained.
 
 ### 1.3 <span class="lbl lbl-check">Your turn</span> Translating two addresses with the segment registers {#sec-1-3 data-toc-label="1.3 [Your turn] Translating two addresses with the segment registers"}
 
-The idea of the previous section is now a table of three register pairs, and the question it leaves is the arithmetic. Last week one base and bound covered the whole process, and the rule was "physical = virtual + base". Try the obvious extension of that rule on two addresses before the next section explains the right one. The running example is the address space of Figure 1.2 (code 0 to 2 KB, heap 4 to 7 KB, stack 14 to 16 KB) and the registers of OSTEP Figure 16.3:
+The idea of the previous section is now a table of three register pairs, and the question it leaves is the arithmetic. Last week one base and bound covered the whole process, and the rule was "physical = virtual + base". Try the obvious extension of that rule on two addresses before the next section explains the right one. The running example is the address space of Figure 1.2 (code 0 to 3 KB, heap 8 to 13 KB, stack 29 to 32 KB) and this table of registers (the textbook has such a table as OSTEP Figure 16.3, with its own numbers):
 
 | Segment | Base | Size |
 |---|---|---|
-| Code | 32K | 2K |
-| Heap | 34K | 3K |
-| Stack | 28K | 2K | (In this table K means KB, and 1 KB = 1024 bytes, so 32K is 32 × 1024 = 32,768 bytes.) The size is the old bounds register under a new name: how many bytes of that segment are valid.
+| Code | 96K | 3K |
+| Heap | 40K | 5K |
+| Stack | 64K | 3K | (In this table K means KB, and 1 KB = 1024 bytes, so 40K is 40 × 1024 = 40,960 bytes.) The size is the old bounds register under a new name: how many bytes of that segment are valid.
 
-Address A is virtual address 100, inside the code, which runs from 0 to 2 KB. Same as last week: add the code base. Address B is virtual address 4200, inside the heap, which runs from 4 KB to 7 KB. Two answers are possible: "4200 + 34 KB = 39016" adds the heap base to the whole address, and "34 KB + 104 = 34920" adds it to 104. Decide which is right, and be ready to say where the 104 comes from. The two facts you need: the heap begins at virtual address 4 KB = 4096, and a base register points at where a segment starts in physical memory. (For the code and the heap that is the segment's lowest physical address. The stack is the exception: it grows toward smaller addresses, so its base names its top end, 28K, and the stack occupies 26K to 28K; [Extra 3](#extra-3) explains.) And a hint: with one base and bound, virtual 0 was the start of the process; with segments, where does the heap segment's own numbering start?
+Address A is virtual address 300, inside the code, which runs from 0 to 3 KB. Same as last week: add the code base. Address B is virtual address 9000, inside the heap, which runs from 8 KB to 13 KB. Two answers are possible: "9000 + 40 KB = 49960" adds the heap base to the whole address, and "40 KB + 808 = 41768" adds it to 808. Decide which is right, and be ready to say where the 808 comes from. The two facts you need: the heap begins at virtual address 8 KB = 8192, and a base register points at where a segment starts in physical memory. (For the code and the heap that is the segment's lowest physical address. The stack is the exception: it grows toward smaller addresses, so its base names its top end, 64K, and the stack occupies 61K to 64K; [Extra 3](#extra-3) explains.) And a hint: with one base and bound, virtual 0 was the start of the process; with segments, where does the heap segment's own numbering start?
 
 Write both physical addresses down before reading [Section 1.4](#sec-1-4). This is [Exercise 1](review.md#exercise-1) at the end of the guide too.
 
 ### 1.4 <span class="lbl lbl-example">Worked example</span> The offset: subtract the segment's start, then add its base {#sec-1-4 data-toc-label="1.4 [Worked example] The offset: subtract the segment's start, then add its base"}
 
-The previous section left two candidates for address 4200. The obvious rule from last week, "add the base to the address", gives 39016. The problem with it shows up as soon as the result is drawn. Figure 1.3 draws both addresses and both candidates.
+The previous section left two candidates for address 9000. The obvious rule from last week, "add the base to the address", gives 49960. The problem with it shows up as soon as the result is drawn. Figure 1.3 draws both addresses and both candidates.
 
 <figure markdown="1">
-![Figure 1.3. Left: the 16 KB address space with addresses 100 and 4200. Right: physical memory from 24K to 40K, where the three segments landed. Navy: A. Green: B done right. Red dashed: B with the base added to the whole address, landing past the heap's end. Following textbook section 16.1.](figs/seg_answers.svg){width=90%}
-<figcaption markdown="1">Figure 1.3. Left: the 16 KB address space with addresses 100 and 4200. Right: physical memory from 24K to 40K, where the three segments landed. Navy: A. Green: B done right. Red dashed: B with the base added to the whole address, landing past the heap's end. Following textbook section 16.1.</figcaption>
+![Figure 1.3. Top: the 32 KB address space with addresses 300 and 9000. Bottom: physical memory from 32K to 104K, where the three segments landed. Navy: A. Green: B done right. Red dashed: B with the base added to the whole address, landing past the heap's end. Our own numbers; the rule is the one of textbook section 16.1.](figs/seg_answers.svg){width=100%}
+<figcaption markdown="1">Figure 1.3. Top: the 32 KB address space with addresses 300 and 9000. Bottom: physical memory from 32K to 104K, where the three segments landed. Navy: A. Green: B done right. Red dashed: B with the base added to the whole address, landing past the heap's end. Our own numbers; the rule is the one of textbook section 16.1.</figcaption>
 </figure>
 
-First the numbers, because they hide in the K's. 1 KB is 1024 bytes, so the code base, 32K, is 32 × 1024 = 32,768, and the heap base, 34K, is 34 × 1024 = 34,816. The heap's size, 3K, is 3 × 1024 = 3,072 bytes, so the heap's last physical byte is just before 34,816 + 3,072 = 37,888.
+First the numbers, because they hide in the K's. 1 KB is 1024 bytes, so the code base, 96K, is 96 × 1024 = 98,304, and the heap base, 40K, is 40 × 1024 = 40,960. The heap's size, 5K, is 5 × 1024 = 5,120 bytes, so the heap's last physical byte is just before 40,960 + 5,120 = 46,080.
 
-Address A, 100, is in the code, and the code starts at virtual address 0. So the distance from the start of the code is 100 − 0 = 100. That is under the code's size, 2K = 2,048, so it is in bounds. Add the code base: 32,768 + 100 = 32,868, inside the code segment (navy arrow). Both rules agree here, because this segment starts at 0.
+Address A, 300, is in the code, and the code starts at virtual address 0. So the distance from the start of the code is 300 − 0 = 300. That is under the code's size, 3K = 3,072, so it is in bounds. Add the code base: 98,304 + 300 = 98,604, inside the code segment (navy arrow). Both rules agree here, because this segment starts at 0.
 
-Address B, 4200, is in the heap, and the heap starts at virtual address 4096. So the distance from the start of the heap is 4200 − 4096 = 104 (green, on the left strip). That is under 3,072, in bounds. Add the heap base: 34,816 + 104 = 34,920 (green arrow), 104 bytes into the physical heap.
+Address B, 9000, is in the heap, and the heap starts at virtual address 8192. So the distance from the start of the heap is 9000 − 8192 = 808 (green, on the top strip). That is under 5,120, in bounds. Add the heap base: 40,960 + 808 = 41,768 (green arrow), 808 bytes into the physical heap.
 
-Now the trap. Add the base to the whole address and you get 34,816 + 4,200 = 39,016. The red dashed arrow lands at 39,016, which is 39,016 − 37,888 = 1,128 bytes past the heap's end, in memory that belongs to nobody (or to somebody else). That is why the subtraction comes first.
+Now the trap. Add the base to the whole address and you get 40,960 + 9,000 = 49,960. The red dashed arrow lands at 49,960, which is 49,960 − 46,080 = 3,880 bytes past the heap's end, in memory that belongs to nobody (or to somebody else). That is why the subtraction comes first.
 
 The distance of an address from the start of its segment has a name: the **offset**. Here is where every number comes from:
 
 ```text
-1 KB = 1024    2K = 2048    3K = 3072    4K = 4096
-32K = 32 × 1024 = 32768     34K = 34 × 1024 = 34816
+1 KB = 1024    3K = 3072    5K = 5120    8K = 8192
+96K = 96 × 1024 = 98304     40K = 40 × 1024 = 40960
 
-A   100 − 0 = 100       100 < 2048 ✓    32768 + 100 = 32868
-B   4200 − 4096 = 104   104 < 3072 ✓    34816 + 104 = 34920
-✗   34816 + 4200 = 39016: 1128 bytes past 37888
+A   300 − 0 = 300       300 < 3072 ✓    98304 + 300 = 98604
+B   9000 − 8192 = 808   808 < 5120 ✓    40960 + 808 = 41768
+✗   40960 + 9000 = 49960: 3880 bytes past 46080
 ```
 
-Why did last week never need the word? Last week one base and one bound covered the whole process, and virtual addresses counted from the start of the process. So the virtual address already was the offset, and "physical = base + virtual" was right. Now each segment starts somewhere else in the address space. The code starts at 0, so for address A the offset equals the address and nothing looks different. The heap starts at 4096, so for address B it does not. Check both results a second way: 32,868 − 32,768 = 100, the offset of A; 34,920 − 34,816 = 104, the offset of B.
+Why did last week never need the word? Last week one base and one bound covered the whole process, and virtual addresses counted from the start of the process. So the virtual address already was the offset, and "physical = base + virtual" was right. Now each segment starts somewhere else in the address space. The code starts at 0, so for address A the offset equals the address and nothing looks different. The heap starts at 8192, so for address B it does not. Check both results a second way: 98,604 − 98,304 = 300, the offset of A; 41,768 − 40,960 = 808, the offset of B.
 
 So segmentation adds a rule in four steps (textbook section 16.1):
 
 1. Find the segment.
 2. Offset = virtual address − segment start.
 3. Check offset < size.
-4. Physical address = base + offset. (The textbook draws one more detail in its Figure 16.2: where the three segments sit in a 64 KB physical memory; [Extra 1](#extra-1) shows it. And the right strip of Figure 1.3 puts the stack at 26 KB to 28 KB, because the stack's base, 28K, is the top of its segment: the stack grows toward smaller addresses, which [Extra 3](#extra-3) explains.)
+4. Physical address = base + offset. ([Extra 1](#extra-1) draws where the three segments sit in physical memory. And the bottom strip of Figure 1.3 puts the stack at 61 KB to 64 KB, because the stack's base, 64K, is the top of its segment: the stack grows toward smaller addresses, which [Extra 3](#extra-3) explains.)
 
 What this section leaves open is the first step. We found the segment by looking at the picture. The hardware cannot look at a picture, and the next section gives it a rule.
 
 ### 1.5 <span class="lbl lbl-concept">Concept</span> Which segment: the top two bits of the address {#sec-1-5 data-toc-label="1.5 [Concept] Which segment: the top two bits of the address"}
 
-The rule of the previous section has four steps, and the first one, "find the segment", was done by eye. The hardware needs a rule it can apply to the address alone, billions of times a second, with no picture. The usual rule is to put the segment number inside the address itself. Figure 1.4 writes address 4200 in bits.
+The rule of the previous section has four steps, and the first one, "find the segment", was done by eye. The hardware needs a rule it can apply to the address alone, billions of times a second, with no picture. The usual rule is to put the segment number inside the address itself. Figure 1.4 writes address 9000 in bits.
 
 <figure markdown="1">
-![Figure 1.4. Virtual address 4200 written as 14 bits: the top 2 bits name the segment, the bottom 12 are the offset. Following textbook section 16.2.](figs/topbits.svg){width=90%}
-<figcaption markdown="1">Figure 1.4. Virtual address 4200 written as 14 bits: the top 2 bits name the segment, the bottom 12 are the offset. Following textbook section 16.2.</figcaption>
+![Figure 1.4. Virtual address 9000 written as 15 bits: the top 2 bits name the segment, the bottom 13 are the offset. Our own numbers; the design is the one of textbook section 16.2.](figs/topbits.svg){width=94%}
+<figcaption markdown="1">Figure 1.4. Virtual address 9000 written as 15 bits: the top 2 bits name the segment, the bottom 13 are the offset. Our own numbers; the design is the one of textbook section 16.2.</figcaption>
 </figure>
 
-This needs binary: a number written with the digits 0 and 1 only, where each position is worth twice the one to its right (1, 2, 4, 8, and so on, reading from the right). A single 0 or 1 is a **bit**, and bits are numbered from the right starting at 0, so bit 0 is worth 1 and bit 12 is worth 2^12 = 4096. [Appendix A](appendix.md#appendix-a) teaches binary from the beginning, with examples.
+This needs binary: a number written with the digits 0 and 1 only, where each position is worth twice the one to its right (1, 2, 4, 8, and so on, reading from the right). A single 0 or 1 is a **bit**, and bits are numbered from the right starting at 0, so bit 0 is worth 1 and bit 13 is worth 2^13 = 8192. [Appendix A](appendix.md#appendix-a) teaches binary from the beginning, with examples.
 
-The address space is 16 KB, which is 16 × 1024 = 16,384 = 2^14 bytes, so an address needs 14 bits, numbered 13 down to 0. Address 4200 is 4096 + 104, and 104 is 64 + 32 + 8. So bit 12 is 1 (worth 4096), and bits 6, 5 and 3 are 1 (worth 64, 32 and 8); every other bit is 0. That is the row of boxes in Figure 1.4: 01 0000 0110 1000. The top 2 bits, 13 and 12, are 01. The bottom 12 bits are 0000 0110 1000, which is 64 + 32 + 8 = 104, the offset of [Section 1.4](#sec-1-4). The figure also writes the offset as 0x068, which is the same number in **hexadecimal**: base 16, written with `0x` in front, where each hex digit stands for exactly four bits (0110 is 6 and 1000 is 8, so 0110 1000 is 0x68, and 6 × 16 + 8 = 104; [Appendix A](appendix.md#appendix-a) explains hex).
+The address space is 32 KB, which is 32 × 1024 = 32,768 = 2^15 bytes, so an address needs 15 bits, numbered 14 down to 0. Address 9000 is 8192 + 808, and 808 is 512 + 256 + 32 + 8. So bit 13 is 1 (worth 8192), and bits 9, 8, 5 and 3 are 1 (worth 512, 256, 32 and 8); every other bit is 0. That is the row of boxes in Figure 1.4: 010 0011 0010 1000. The top 2 bits, 14 and 13, are 01. The bottom 13 bits are 0 0011 0010 1000, which is 512 + 256 + 32 + 8 = 808, the offset of [Section 1.4](#sec-1-4). The figure also writes the offset as 0x328, which is the same number in **hexadecimal**: base 16, written with `0x` in front, where each hex digit stands for exactly four bits (0011 is 3, 0010 is 2 and 1000 is 8, so 0011 0010 1000 is 0x328, and 3 × 256 + 2 × 16 + 8 = 808; [Appendix A](appendix.md#appendix-a) explains hex).
 
-So the address carries its segment number in its top 2 bits. In this design 00 means code, 01 means heap and 11 means stack. 01 means heap, so the hardware takes the heap pair: base 34K, size 3K. 104 is below 3K, in bounds. 34,816 + 104 = 34,920, the answer of [Section 1.4](#sec-1-4), with no picture needed. The textbook calls this the **explicit approach**: the address itself says which segment it belongs to.
+So the address carries its segment number in its top 2 bits. In this design 00 means code, 01 means heap and 11 means stack. 01 means heap, so the hardware takes the heap pair: base 40K, size 5K. 808 is below 5K, in bounds. 40,960 + 808 = 41,768, the answer of [Section 1.4](#sec-1-4), with no picture needed. The textbook calls this the **explicit approach**: the address itself says which segment it belongs to.
 
-How does hardware "take the top 2 bits"? With two operations on bits, which the hardware's algorithm of textbook section 16.2 uses. Here it is, nine lines.
+How does hardware "take the top 2 bits"? With two operations on bits. Here is the whole translation as seven lines of pseudocode, written for this guide. (Textbook section 16.2 has its own listing of the same algorithm.)
 
-*The hardware's algorithm, OSTEP section 16.2*
+*The hardware's steps for one access, in our own pseudocode*
 
-```c linenums="1" hl_lines="2 4 5 8"
-// top 2 bits: & keeps masked bits, >> drops low bits
-Segment = (VirtualAddress & SEG_MASK) >> SEG_SHIFT
-// now get offset
-Offset = VirtualAddress & OFFSET_MASK
-if (Offset >= Bounds[Segment])
-    RaiseException(PROTECTION_FAULT)
+```c linenums="1" hl_lines="1 2 3 6"
+seg    = (vaddr & SEG_MASK) >> SEG_SHIFT    // the top 2 bits
+offset = vaddr & OFFSET_MASK                // the low 13 bits
+if (offset >= size[seg])
+    trap(OUT_OF_SEGMENT)
 else
-    PhysAddr = Base[Segment] + Offset
-    Register = AccessMemory(PhysAddr)
+    paddr = base[seg] + offset
+    value = memory[paddr]
 ```
 
-Its three constants: `SEG_MASK = 0x3000`, `SEG_SHIFT = 12`, `OFFSET_MASK = 0xFFF`. The two bit operations:
+Its three constants: `SEG_MASK = 0x6000`, `SEG_SHIFT = 13`, `OFFSET_MASK = 0x1FFF`. The two bit operations:
 
 | written | name | what it does | example on 14 bits |
 |---|---|---|---|
-| `x & m` | and, with a mask | keeps only the bits where the mask `m` has a 1; every other bit becomes 0 | 01 0000 0110 1000 & 11 0000 0000 0000 = 01 0000 0000 0000 |
-| `x >> n` | shift right | drops the lowest n bits; the rest slide down n places | 01 0000 0000 0000 >> 12 = 00 0000 0000 0001 (the bits keep their 14-bit width; the value is 1) |
+| `x & m` | and, with a mask | keeps only the bits where the mask `m` has a 1; every other bit becomes 0 | 010 0011 0010 1000 & 110 0000 0000 0000 = 010 0000 0000 0000 |
+| `x >> n` | shift right | drops the lowest n bits; the rest slide down n places | 010 0000 0000 0000 >> 13 = 000 0000 0000 0001 (the bits keep their 15-bit width; the value is 1) |
 
-A **mask** is a pattern of 1 bits placed exactly where the wanted bits are. A **shift** slides bits down so they read as a small number. The algorithm is **pseudocode**: code written to be read by people, not run by a machine. A few marks in it need glossing. A line starting with `//` is a comment, a note the machine ignores. `=` stores the value on its right under the name on its left. `if (...)` tests a condition; `>=` means "is greater than or equal to"; the line under `else` runs when the test is false. `Base[Segment]` means "the entry of the list `Base` at position `Segment`": `Base` and `Bounds` are the three register pairs of OSTEP Figure 16.3, numbered by segment. `AccessMemory(PhysAddr)` reads memory at that address, and `Register` is the processor register that receives the value. `RaiseException(PROTECTION_FAULT)` is the trap of Part 0, with a name for the reason. (The textbook's pseudocode calls this failed bounds check a protection fault; the program experiences it as the segmentation fault of [Extra 2](#extra-2). Both are labels for the same trap. In [Chapter 6](class-2.md#chapter-6) the book's pseudocode for pages uses two names for two different reasons: no page at all, and a page that forbids this kind of access.)
+A **mask** is a pattern of 1 bits placed exactly where the wanted bits are. A **shift** slides bits down so they read as a small number. The listing is **pseudocode**: code written to be read by people, not run by a machine. A few marks in it need glossing. Text after `//` is a comment, a note the machine ignores. `=` stores the value on its right under the name on its left. `if (...)` tests a condition; `>=` means "is greater than or equal to"; the line under `else` runs when the test is false. `base[seg]` means "the entry of the list `base` at position `seg`": `base` and `size` are the three register pairs of [Section 1.3](#sec-1-3), numbered by segment. `memory[paddr]` reads memory at that physical address, and `value` is the processor register that receives what was read. `trap(OUT_OF_SEGMENT)` is the trap of Part 0, with a name for the reason. (The textbook's listing calls this failed bounds check a protection fault; the program experiences it as the segmentation fault of [Extra 2](#extra-2). All are labels for the same trap. In [Chapter 6](class-2.md#chapter-6) the pseudocode for pages uses two names for two different reasons: no page at all, and a page that forbids this kind of access.)
 
-The three constants are design facts of this example. `SEG_MASK` = 0x3000: in binary 0011 0000 0000 0000, that is, 1s in bits 13 and 12 only (3 is 0011 in the top hex digit, which covers bits 15 to 12). `SEG_SHIFT` = 12, the number of offset bits below the segment bits. `OFFSET_MASK` = 0xFFF: three hex digits of F, each F being 1111, so twelve 1s, bits 11 to 0.
+The three constants are design facts of this example. `SEG_MASK` = 0x6000: in binary 0110 0000 0000 0000, that is, 1s in bits 14 and 13 only (6 is 0110 in the top hex digit, which covers bits 15 to 12). `SEG_SHIFT` = 13, the number of offset bits below the segment bits. `OFFSET_MASK` = 0x1FFF: a 1 followed by three hex digits of F, each F being 1111, so thirteen 1s, bits 12 to 0.
 
-Now the nine lines, in order. Line 2 masks out the top 2 bits and shifts them down: (4200 & 0x3000) >> 12 = 01 = 1, segment 1, the heap. Line 4 masks out the offset: 4200 & 0xFFF = 0000 0110 1000 = 104. Line 5 compares the offset with that segment's bound, 3K; it is smaller, so line 6 does not run. Line 8 adds that segment's base: 34,816 + 104 = 34,920. Line 9 reads memory there. The four steps of the rule are now four lines of hardware: mask, mask, compare, add. None of them is slow. Notice what happened to the subtraction of [Section 1.4](#sec-1-4). The heap starts at 4096, which in 14 bits is 01 followed by twelve 0s: the heap's segment number with every offset bit 0. So subtracting the heap's start from a heap address only clears the top two bits, and that is exactly what the offset mask does. "Offset = address − segment start" is still what the offset means, and [Section 1.4](#sec-1-4)'s picture is still the right way to think about it; but in this design the hardware gets the offset from the low bits and never subtracts. (The stack, which grows the other way, is the one exception; [Extra 3](#extra-3) shows the one real subtraction it needs.) So the rule, as the hardware runs it: the top bits pick the segment, the low bits are the offset, compare the offset with the size, add the base.
+Now the seven lines, in order. Line 1 masks out the top 2 bits and shifts them down: (9000 & 0x6000) >> 13 = 01 = 1, segment 1, the heap. Line 2 masks out the offset: 9000 & 0x1FFF = 0 0011 0010 1000 = 808. Line 3 compares the offset with that segment's size, 5K; it is smaller, so line 4 does not run. Line 6 adds that segment's base: 40,960 + 808 = 41,768. Line 7 reads memory there. The four steps of the rule are now four lines of hardware: mask, mask, compare, add. None of them is slow. Notice what happened to the subtraction of [Section 1.4](#sec-1-4). The heap starts at 8192, which in 15 bits is 01 followed by thirteen 0s: the heap's segment number with every offset bit 0. So subtracting the heap's start from a heap address only clears the top two bits, and that is exactly what the offset mask does. "Offset = address − segment start" is still what the offset means, and [Section 1.4](#sec-1-4)'s picture is still the right way to think about it; but in this design the hardware gets the offset from the low bits and never subtracts. (The stack, which grows the other way, is the one exception; [Extra 3](#extra-3) shows the one real subtraction it needs.) So the rule, as the hardware runs it: the top bits pick the segment, the low bits are the offset, compare the offset with the size, add the base.
 
-Spending 2 bits this way has a price. Two bits give 2^2 = 4 codes for 3 segments, so code 10 is wasted: a quarter of the address space can never be used. And 14 − 2 = 12 bits remain for the offset, so an offset runs from 0 to 2^12 − 1 = 4095, and no segment can be bigger than 2^12 = 4096 bytes = 4 KB, however much memory is free. With 1 segment bit instead of 2 there would be 2 segments of 2^13 = 8 KB each (some systems put code and heap in one segment to do this).
+Spending 2 bits this way has a price. Two bits give 2^2 = 4 codes for 3 segments, so code 10 is wasted: a quarter of the address space can never be used. And 15 − 2 = 13 bits remain for the offset, so an offset runs from 0 to 2^13 − 1 = 8191, and no segment can be bigger than 2^13 = 8192 bytes = 8 KB, however much memory is free. That is also why the heap of our example starts at exactly 8 KB and the stack ends at exactly 32 KB: each segment sits in its own quarter of the address space. With 1 segment bit instead of 2 there would be 2 segments of 2^14 = 16 KB each (some systems put code and heap in one segment to do this).
 
-There is an alternative. In the **implicit approach** the hardware looks at how the address was formed. If it came from the **program counter** (the PC, the register that holds the address of the next instruction), the access is an instruction fetch, so it is code. If it came from the **stack pointer** (the register that holds the address of the top of the stack), it is stack. Anything else is heap. That approach spends no address bits, so it has no 4 KB cap. The explicit approach is the one the textbook, and this guide, keeps using. VAX/VMS, an operating system of the late 1970s, used it.
+There is an alternative. In the **implicit approach** the hardware looks at how the address was formed. If it came from the **program counter** (the PC, the register that holds the address of the next instruction), the access is an instruction fetch, so it is code. If it came from the **stack pointer** (the register that holds the address of the top of the stack), it is stack. Anything else is heap. That approach spends no address bits, so it has no 8 KB cap. The explicit approach is the one the textbook, and this guide, keeps using. VAX/VMS, an operating system of the late 1970s, used it.
 
 That answers the first question of the class. Here is the checkpoint.
 
@@ -312,35 +306,31 @@ What we have is segmentation working: a pair of registers per segment, and the e
 
 First, on a context switch: the segment registers belong to one process, so all the pairs must be saved and restored when the OS switches processes, the way a process's other registers are saved on every trap. Second, when a segment grows: when `malloc` runs out of heap, the library calls `sbrk`, and the OS finds room and enlarges the heap's size register, or refuses. Third, and this is the real bill: finding room in physical memory in the first place.
 
-Here is where it breaks. Segments are of different sizes, and as processes start and exit, physical memory fills with little holes of free space between the segments still in use. Figure 2.1 is the textbook's example.
+Here is where it breaks. Segments are of different sizes, and as processes start and exit, physical memory fills with little holes of free space between the segments still in use. Figure 2.1 draws an example.
 
 <figure markdown="1">
-![Figure 2.1. OSTEP Figure 16.6 redrawn: a 64 KB physical memory, not compacted (left) and compacted (right).](figs/fig166.svg){width=72%}
-<figcaption markdown="1">Figure 2.1. OSTEP Figure 16.6 redrawn: a 64 KB physical memory, not compacted (left) and compacted (right).</figcaption>
+![Figure 2.1. A 128 KB physical memory with three holes (top), and the same memory after compaction (bottom). Our own numbers, after the idea of OSTEP Figure 16.6.](figs/fig166.svg){width=100%}
+<figcaption markdown="1">Figure 2.1. A 128 KB physical memory with three holes (top), and the same memory after compaction (bottom). Our own numbers, after the idea of OSTEP Figure 16.6.</figcaption>
 </figure>
 
-On the left, the OS takes the first 16 KB, and the rest is three allocated segments of 8 KB with three free holes of 8 KB between them: 16 to 24 KB, 32 to 40 KB and 48 to 56 KB. That is 3 × 8 = 24 KB free. Now a process asks for a 20 KB segment. 24 KB is free, but no single hole is 20 KB, and a segment must be one unbroken stretch of physical memory, because the hardware adds one base to every offset. So the OS must refuse, with 24 KB free. This has a name. **External fragmentation** is free space chopped into pieces of different sizes, so that a request fails even though the total free space would be enough. "External" means the waste is outside the pieces handed out, in the holes between them. (Internal fragmentation, from Part 0, was the opposite: waste inside a piece.)
+On the top strip, the OS takes the first 32 KB, and the rest is three segments in use (12, 20 and 24 KB) with three free holes between and after them: 44 to 56 KB, 76 to 92 KB and 116 to 128 KB. That is 12 + 16 + 12 = 40 KB free. Now a process asks for a 28 KB segment. 40 KB is free, but no single hole is 28 KB, and a segment must be one unbroken stretch of physical memory, because the hardware adds one base to every offset. So the OS must refuse, with 40 KB free. This has a name. **External fragmentation** is free space chopped into pieces of different sizes, so that a request fails even though the total free space would be enough. "External" means the waste is outside the pieces handed out, in the holes between them. (Internal fragmentation, from Part 0, was the opposite: waste inside a piece.)
 
-So what we need is one of two answers, and each has a price. The first is **compaction**: stop the running processes, copy every segment down so that they sit next to each other, and rewrite every base register to the new place. The right side of Figure 2.1 is the result: one free region of 24 KB at the end, and the 20 KB request now fits. But copying segments takes a lot of memory traffic and processor time, nothing runs meanwhile, and the next segment that grows may force it all again. The second answer is to choose holes cleverly: rules with names like best-fit, first-fit, worst-fit and buddy (Extras [9](#extra-9) and [10](#extra-10) explain them). Hundreds of such rules exist. None of them removes the holes; a good one only keeps them small.
+So what we need is one of two answers, and each has a price. The first is **compaction**: stop the running processes, copy every segment down so that they sit next to each other, and rewrite every base register to the new place. The bottom strip of Figure 2.1 is the result: one free region of 40 KB at the end, and the 28 KB request now fits. But copying segments takes a lot of memory traffic and processor time, nothing runs meanwhile, and the next segment that grows may force it all again. The second answer is to choose holes cleverly: rules with names like best-fit, first-fit, worst-fit and buddy (Extras [9](#extra-9) and [10](#extra-10) explain them). Hundreds of such rules exist. None of them removes the holes; a good one only keeps them small.
 
 The point of this section is one sentence. Holes are not a segmentation problem. They appear whenever pieces of different sizes are handed out and given back. And you have used such an allocator in almost every C program you wrote: `malloc`. So the class leaves segments here, with one unsolved problem, and goes inside `malloc`, where the same problem lives.
 
 ### 2.2 <span class="lbl lbl-problem">Problem</span> The same holes inside one heap: the free-space problem {#sec-2-2 data-toc-label="2.2 [Problem] The same holes inside one heap: the free-space problem"}
 
-The previous section ended on a claim: holes are not a segmentation problem but a fact about pieces of different sizes, and `malloc` lives with the same fact inside your heap. This section checks the claim at the scale of one heap. The textbook makes this a chapter of its own, chapter 17, "Free-space management", with a short promise: the heap between `malloc` and `free` is a strip of bytes with holes in it, somebody has to keep track of the holes, hand pieces out and take pieces back, using only the strip itself, and this is how. Its tricks (splitting, coalescing, headers, a list kept inside the free space) are the same tricks a kernel uses for physical memory. The chapter's crux:
+The previous section ended on a claim: holes are not a segmentation problem but a fact about pieces of different sizes, and `malloc` lives with the same fact inside your heap. This section checks the claim at the scale of one heap. The textbook makes this a chapter of its own, chapter 17, "Free-space management", with a short promise: the heap between `malloc` and `free` is a strip of bytes with holes in it, somebody has to keep track of the holes, hand pieces out and take pieces back, using only the strip itself, and this is how. Its tricks (splitting, coalescing, headers, a list kept inside the free space) are the same tricks a kernel uses for physical memory. The chapter's crux, in our words, is three questions: how free space should be managed when requests come in different sizes, which strategies keep fragmentation small, and what those strategies cost in time and space (OSTEP chapter 17).
 
-!!! crux "The crux: how to manage free space"
-
-    How should free space be managed, when satisfying variable-sized requests? What strategies can be used to minimize fragmentation? What are the time and space overheads of alternate approaches? (OSTEP chapter 17)
-
-Figure 2.2 is the whole problem in a picture 30 bytes wide.
+Figure 2.2 is the whole problem in a picture 40 bytes wide.
 
 <figure markdown="1">
-![Figure 2.2. A 30-byte heap where 20 bytes are free and a request for 15 still fails. Following the textbook's chapter 17 introduction.](figs/heap30.svg){width=70%}
-<figcaption markdown="1">Figure 2.2. A 30-byte heap where 20 bytes are free and a request for 15 still fails. Following the textbook's chapter 17 introduction.</figcaption>
+![Figure 2.2. A 40-byte heap where 28 bytes are free and a request for 20 still fails. Our own numbers, after the idea of the textbook's chapter 17 introduction.](figs/heap30.svg){width=100%}
+<figcaption markdown="1">Figure 2.2. A 40-byte heap where 28 bytes are free and a request for 20 still fails. Our own numbers, after the idea of the textbook's chapter 17 introduction.</figcaption>
 </figure>
 
-The heap is 30 bytes. Bytes 0 to 10 are free (the drawing's labels are the boundaries, so "0 to 10" means the ten bytes 0 through 9), bytes 10 to 20 are in use, and bytes 20 to 30 are free. So 10 + 10 = 20 bytes are free. A request for 15 bytes fails: neither hole holds 15, even though the total free space, 20, is more than 15. That is the 20 KB segment of [Section 2.1](#sec-2-1) again, inside one process. The crux asks the three questions the rest of this class answers: how should free space be managed when requests come in different sizes, what strategies keep fragmentation small, and what do those strategies cost in time and space?
+The heap is 40 bytes. Bytes 0 to 12 are free (the drawing's labels are the boundaries, so "0 to 12" means the twelve bytes 0 through 11), bytes 12 to 24 are in use, and bytes 24 to 40 are free. So 12 + 16 = 28 bytes are free. A request for 20 bytes fails: neither hole holds 20, even though the total free space, 28, is more than 20. That is the 28 KB segment of [Section 2.1](#sec-2-1) again, inside one process. The rest of this class answers the crux's three questions in order.
 
 Some words for the rest of the class. A **chunk** is one piece of the heap, either handed out or free. An allocator **allocates** a chunk when it hands it to the program, and the program **frees** it when it gives it back. Then two words, and the rules of the game of textbook section 17.1.
 
@@ -352,18 +342,18 @@ So what an allocator needs is a way to work with holes it cannot remove: rules f
 
 ### 2.3 <span class="lbl lbl-concept">Concept</span> Splitting and coalescing {#sec-2-3 data-toc-label="2.3 [Concept] Splitting and coalescing"}
 
-The previous section left an allocator two jobs it cannot avoid. A request is usually smaller than the hole it gets, so something must happen to the rest of the hole. And a chunk that comes back may sit right next to other free chunks, so something must stop the free list from describing one big free region as several small ones. Every allocator you will ever meet does both, and Figure 2.3 draws them on the 30-byte heap.
+The previous section left an allocator two jobs it cannot avoid. A request is usually smaller than the hole it gets, so something must happen to the rest of the hole. And a chunk that comes back may sit right next to other free chunks, so something must stop the free list from describing one big free region as several small ones. Every allocator you will ever meet does both, and Figure 2.3 draws them on the 40-byte heap.
 
 <figure markdown="1">
-![Figure 2.3. The free list of the 30-byte heap; splitting a hole for a 1-byte request; freeing the middle chunk without and with coalescing. Following textbook section 17.2.](figs/splitcoalesce.svg){width=100%}
-<figcaption markdown="1">Figure 2.3. The free list of the 30-byte heap; splitting a hole for a 1-byte request; freeing the middle chunk without and with coalescing. Following textbook section 17.2.</figcaption>
+![Figure 2.3. The free list of the 40-byte heap; splitting a hole for a 3-byte request; freeing the middle chunk without and with coalescing. Our own numbers; the two moves are those of textbook section 17.2.](figs/splitcoalesce.svg){width=100%}
+<figcaption markdown="1">Figure 2.3. The free list of the 40-byte heap; splitting a hole for a 3-byte request; freeing the middle chunk without and with coalescing. Our own numbers; the two moves are those of textbook section 17.2.</figcaption>
 </figure>
 
-At the top is the free list of the 30-byte heap (headers ignored for now). Each box is one entry: `addr` is where a free chunk starts and `len` how many bytes it has. The arrows go from each entry to the next; `head` names the first entry, and **NULL** (the null pointer, "no address", the value 0) marks the end of the list. So the list says: free 10 bytes at 0, then free 10 bytes at 20, then nothing more.
+At the top is the free list of the 40-byte heap (headers ignored for now). Each box is one entry: `addr` is where a free chunk starts and `len` how many bytes it has. The arrows go from each entry to the next; `head` names the first entry, and **NULL** (the null pointer, "no address", the value 0) marks the end of the list. So the list says: free 12 bytes at 0, then free 16 bytes at 24, then nothing more.
 
-**Splitting**, the gray box. A request for 1 byte is smaller than either hole. The allocator cuts a hole in two: one part goes to the caller, and the rest stays on the list. Say it uses the hole at 20. Byte 20 goes out (`malloc` returns 20, the address of the 1-byte chunk), and the list entry now starts at 21 with 9 bytes. Check: 20 + 1 = 21, and 10 − 1 = 9.
+**Splitting**, the gray box. A request for 3 bytes is smaller than either hole. The allocator cuts a hole in two: one part goes to the caller, and the rest stays on the list. Say it uses the first hole, at 0. Bytes 0, 1 and 2 go out (`malloc` returns 0, the address of the 3-byte chunk), and the list entry now starts at 3 with 9 bytes. Check: 0 + 3 = 3, and 12 − 3 = 9.
 
-**Coalescing**, the red and green boxes. They start again from the list at the top, before the 1-byte split, with the middle chunk, bytes 10 to 19, still in use. First the mistake. The program frees the chunk at 10. If the allocator only pushes it onto the front of the list, the list has three entries of 10 bytes: 10, 0 and 20. Every byte of the heap is free, yet a request for 20 bytes walks the list, finds no entry of 20, and fails. The list is lying: the heap looks fragmented and is not. So allocators coalesce (the word means "grow together", pronounced coh-uh-LESS). When a chunk comes back, look at the free chunks around it in address order, and merge the ones that touch it. The chunk at 10 runs from 10 to 20; it touches the free chunk 0 to 10 below it and the free chunk 20 to 30 above it. So all three merge into one entry: address 0, length 30, exactly the list before any allocation.
+**Coalescing**, the red and green boxes. They start again from the list at the top, before the 3-byte split, with the middle chunk, bytes 12 to 23, still in use. First the mistake. The program frees the chunk at 12. If the allocator only pushes it onto the front of the list, the list has three entries: 12 bytes at 12, 12 bytes at 0 and 16 bytes at 24. Every byte of the heap is free, yet a request for 30 bytes walks the list, finds no entry of 30, and fails. The list is lying: the heap looks fragmented and is not. So allocators coalesce (the word means "grow together", pronounced coh-uh-LESS). When a chunk comes back, look at the free chunks around it in address order, and merge the ones that touch it. The chunk at 12 runs from 12 to 24; it touches the free chunk 0 to 12 before it and the free chunk 24 to 40 after it. So all three merge into one entry: address 0, length 40, the whole heap as one free chunk.
 
 Why coalescing is not optional: Without it the free list drifts toward many small pieces even when nothing is really fragmented, and large requests start failing for no reason the program can see. Every serious allocator coalesces. The figure puts the two moves side by side: splitting protects big holes from small requests, and coalescing protects big holes from small returns.
 
@@ -398,17 +388,15 @@ Every chunk begins with a header (`hdr`), holding its size, just before the poin
 
 Where it breaks is what each policy leaves behind (textbook section 17.3):
 
-| Policy | The list after a request for 15 | Left behind |
+| Policy | The list after a request for 18 | Left behind |
 |---|---|---|
-| best fit | 10 → 30 → 5 | a sliver of 5 |
-| worst fit | 10 → 15 → 20 | a leftover of 15 |
-| first fit | 10 → 15 → 20 | a leftover of 15 |
+| best fit | 30 → 12 → 45 → 2 | a sliver of 2 |
+| worst fit | 30 → 12 → 27 → 20 | a leftover of 27 |
+| first fit | 12 → 12 → 45 → 20 | a leftover of 12 |
 
-Take the textbook's list: holes of 10, 30 and 20 bytes, in that order, and a request for 15 (headers ignored here). Best fit looks at all three, finds that 20 is the smallest hole that holds 15, and takes it: 20 − 15 = 5 bytes are left, so the list reads 10, 30, 5. Worst fit takes the largest, 30, and leaves 30 − 15 = 15: 10, 15, 20. First fit walks from the front: 10 is too small, 30 fits, stop; it also leaves 15, so the list is again 10, 15, 20. Every policy leaves a leftover, called a **sliver** when it is too small to be useful, that may never fit a later request. And the leftovers only pile up. A good policy keeps the slivers small; none gets rid of them. The fact that so many policies exist is itself the evidence that none of them is the answer.
+Take a list with holes of 30, 12, 45 and 20 bytes, in that order, and a request for 18 (headers ignored here). Best fit looks at all four, finds that 20 is the smallest hole that holds 18, and takes it: 20 − 18 = 2 bytes are left, so the list reads 30, 12, 45, 2. Worst fit takes the largest, 45, and leaves 45 − 18 = 27: 30, 12, 27, 20. First fit walks from the front: 30 fits, stop; it leaves 30 − 18 = 12, so the list is 12, 12, 45, 20. Every policy leaves a leftover, called a **sliver** when it is too small to be useful, that may never fit a later request. And the leftovers only pile up. A good policy keeps the slivers small; none gets rid of them. The fact that so many policies exist is itself the evidence that none of them is the answer. (Textbook section 17.3 runs the same three policies on a list of its own.)
 
-So what we need. The textbook ends chapter 16 with a tip whose title is the whole argument, "if 1000 solutions exist, no great one does". Its last sentence names the only way out:
-
-> "The only real solution (as we will see in forthcoming chapters) is to avoid the problem altogether, by never allocating memory in variable-sized chunks." (OSTEP section 16.6)
+So what we need. The textbook ends chapter 16 with a tip whose title is the whole argument: when a thousand solutions exist, none of them is great. Its last sentence names the only way out: avoid the problem altogether, by never handing out memory in pieces of different sizes (OSTEP section 16.6).
 
  Two things are left to do. First, read a real allocator and see which of the tools it keeps. Then try the escape the tip names, pieces of a single size. Both are in the xv6 tree you use in the labs: `user/umalloc.c`, which is 90 lines, and `kernel/kalloc.c`.
 
@@ -574,7 +562,7 @@ The first class answered its three questions in order, each with the problem it 
 
 Question 1, how the empty middle of an address space stops costing real memory. Keep one base and size pair per segment (code, heap, stack) and place each segment on its own; the hole between heap and stack is never given memory. Translate by taking the segment from the top bits of the address and the offset from the low bits, checking offset < size, and adding the base. A failed check is the segmentation fault. That solved the 16,710 to 1 of last week. The price is a check and an addition on every access, and segments of different sizes. (The offset is address − segment start, but [Section 1.5](#sec-1-5) showed that the top-bits design gets it with a mask, so the real work is the compare and the add.)
 
-Question 2, what pieces of different sizes cost and what an allocator can do about it. They cost holes: 24 KB free and a 20 KB request refused between segments, 20 bytes free and a 15-byte request refused inside one heap. Compaction is too expensive. An allocator splits on the way out, coalesces on the way back, keeps a header before every chunk so that `free` knows the size, keeps the free list inside the free chunks, and picks holes by best, worst, first or next fit. That gave a usable heap. The price is that none of it removes the holes; it only keeps them small.
+Question 2, what pieces of different sizes cost and what an allocator can do about it. They cost holes: 40 KB free and a 28 KB request refused between segments, 28 bytes free and a 20-byte request refused inside one heap. Compaction is too expensive. An allocator splits on the way out, coalesces on the way back, keeps a header before every chunk so that `free` knows the size, keeps the free list inside the free chunks, and picks holes by best, worst, first or next fit. That gave a usable heap. The price is that none of it removes the holes; it only keeps them small.
 
 Question 3, what the allocator in your own tree keeps, and when none of it is needed. `umalloc.c` keeps all of it in 90 lines: a 16-byte header, a circular address-ordered list, next fit from a roving pointer, splitting off the end of a hole, coalescing both ways on `free`, `sbrk` when nothing fits. `kalloc.c` needs none of it: every unit is one 4096-byte page, so `kalloc` is a pop and `kfree` is a push. That solved the holes, by never handing out variable sizes. The price comes in the second class: all of memory must then be cut into fixed pieces.
 
@@ -590,22 +578,22 @@ Before the second class, two things are worth doing. First, read chapter 18 (pag
 
 This part and the eleven after it go deeper than the first class. They sit after the summary so that the core chain reads without them. Each goes deeper on one of the three questions; the tag Q1, Q2 or Q3 in its heading says which.
 
-[Section 1.2](#sec-1-2) said each segment can be placed in physical memory on its own, and [Section 1.4](#sec-1-4) used the register table without drawing where the segments actually sit. Figure E1.1 draws the placement, and OSTEP Figure 16.3 below it is the table that describes it.
+[Section 1.2](#sec-1-2) said each segment can be placed in physical memory on its own, and [Section 1.4](#sec-1-4) used the register table without drawing where the segments actually sit. Figure E1.1 draws the placement, and the table below it is the one that describes it.
 
 <figure markdown="1">
-![Figure E1.1. OSTEP Figure 16.2 redrawn: the three segments placed in a 64 KB physical memory.](figs/fig162.svg){width=40%}
-<figcaption markdown="1">Figure E1.1. OSTEP Figure 16.2 redrawn: the three segments placed in a 64 KB physical memory.</figcaption>
+![Figure E1.1. The three segments placed in physical memory. Our own numbers, after the idea of OSTEP Figure 16.2.](figs/fig162.svg){width=100%}
+<figcaption markdown="1">Figure E1.1. The three segments placed in physical memory. Our own numbers, after the idea of OSTEP Figure 16.2.</figcaption>
 </figure>
 
-Physical memory here is 64 KB. The OS keeps the first 16 KB. Reading down: the stack sits at 26 to 28 KB, the code at 32 to 34 KB, and the heap right behind it at 34 to 37 KB. Everything else is not in use. Look at what is missing: the 7 KB hole of the address space appears nowhere. Only used memory got physical memory.
+Physical memory here is 128 KB, and the drawing shows the stretch from 32 KB to 104 KB; the OS keeps the first 32 KB. Reading from the left: the heap sits at 40 to 45 KB, the stack at 61 to 64 KB, and the code at 96 to 99 KB. Everything else is not in use. Look at what is missing: the 16 KB hole of the address space appears nowhere, and neither does the 5 KB gap. Only used memory got physical memory: 5 + 3 + 3 = 11 KB for a 32 KB address space.
 
 | Segment | Base | Size |
 |---|---|---|
-| Code | 32K | 2K |
-| Heap | 34K | 3K |
-| Stack | 28K | 2K |
+| Code | 96K | 3K |
+| Heap | 40K | 5K |
+| Stack | 64K | 3K |
 
-The MMU now holds three pairs instead of one. Each base says where its segment begins in physical memory, and the three are chosen independently: the code happens to sit right next to the heap here (32 + 2 = 34), while the stack is somewhere else entirely. Each size is the old bounds register under a new name: it says how many bytes of the segment are valid, so the hardware notices an access outside it. (The stack's base, 28K, is the top of its segment rather than the bottom, because the stack grows toward smaller addresses; [Extra 3](#extra-3) explains.)
+The MMU now holds three pairs instead of one. Each base says where its segment begins in physical memory, and the three are chosen independently: here the code even sits at a higher physical address than the heap and the stack, although it comes first in the address space. Each size is the old bounds register under a new name: it says how many bytes of the segment are valid, so the hardware notices an access outside it. (The stack's base, 64K, is the top of its segment rather than the bottom, because the stack grows toward smaller addresses; [Extra 3](#extra-3) explains.)
 
 ### Extra 2 <span class="lbl lbl-deeper">Deeper, Q1</span> A failed check is the segmentation fault: exit status 139 {#extra-2 data-toc-label="Extra 2 [Deeper, Q1] A failed check is the segmentation fault: exit status 139"}
 
@@ -649,42 +637,42 @@ To run it yourself on any Linux machine: `gcc -Wall -O0 -o segv segv.c`, then `.
 
 ### Extra 3 <span class="lbl lbl-deeper">Deeper, Q1</span> The stack grows the other way, so it needs one more bit {#extra-3 data-toc-label="Extra 3 [Deeper, Q1] The stack grows the other way, so it needs one more bit"}
 
-[Section 1.4](#sec-1-4) translated a code address and a heap address, and left the third segment alone. The stack is awkward for one reason: it grows toward smaller addresses. Its base, 28K, is the top of the segment, and the segment hangs below it. So "base + offset" cannot be right for the stack as it stands. OSTEP Figure 16.4 is the hardware's fix.
+[Section 1.4](#sec-1-4) translated a code address and a heap address, and left the third segment alone. The stack is awkward for one reason: it grows toward smaller addresses. Its base, 64K, is the top of the segment, and the segment hangs below it. So "base + offset" cannot be right for the stack as it stands. The hardware's fix is one more column in the register table (the textbook shows it as OSTEP Figure 16.4).
 
-| Segment | Base | Size (max 4K) | Grows positive? |
+| Segment | Base | Size (max 8K) | Grows positive? |
 |---|---|---|---|
-| Code00 | 32K | 2K | 1 |
-| Heap01 | 34K | 3K | 1 |
-| Stack11 | 28K | 2K | 0 |
+| Code 00 | 96K | 3K | 1 |
+| Heap 01 | 40K | 5K | 1 |
+| Stack 11 | 64K | 3K | 0 |
 
-The register table gets one more column, "grows positive": 1 for the code and the heap, which grow toward bigger addresses, and 0 for the stack. That is one bit of hardware per segment. (The segment names now carry their 2-bit codes: Code00, Heap01, Stack11, and the size column says "max 4K", the cap of [Section 1.5](#sec-1-5).)
+The register table gets one more column, "grows positive": 1 for the code and the heap, which grow toward bigger addresses, and 0 for the stack. That is one bit of hardware per segment. (The segment names now carry their 2-bit codes, 00, 01 and 11, and the size column says "max 8K", the cap of [Section 1.5](#sec-1-5).)
 
 <figure markdown="1">
-![Figure E3.1. Virtual 15 KB in 14 bits: segment 11, offset bits worth 3 KB, landing at physical 27 KB.](figs/stack_bits.svg){width=86%}
-<figcaption markdown="1">Figure E3.1. Virtual 15 KB in 14 bits: segment 11, offset bits worth 3 KB, landing at physical 27 KB.</figcaption>
+![Figure E3.1. Virtual 30 KB in 15 bits: segment 11, offset bits worth 6 KB, landing at physical 62 KB.](figs/stack_bits.svg){width=94%}
+<figcaption markdown="1">Figure E3.1. Virtual 30 KB in 15 bits: segment 11, offset bits worth 6 KB, landing at physical 62 KB.</figcaption>
 </figure>
 
-Take virtual address 15 KB, which is 15 × 1024 = 15,360, hex 0x3C00 (3 × 4096 + 12 × 256 = 12,288 + 3,072 = 15,360). In 14 bits it is 11 1100 0000 0000. The top 2 bits are 11, the stack. The offset bits are 1100 0000 0000 = 2048 + 1024 = 3072, which is 3 KB. Here is the translation one step at a time (textbook section 16.3):
+Take virtual address 30 KB, which is 30 × 1024 = 30,720, hex 0x7800 (7 × 4096 + 8 × 256 = 28,672 + 2,048 = 30,720). In 15 bits it is 111 1000 0000 0000. The top 2 bits are 11, the stack. The offset bits are 1 1000 0000 0000 = 4096 + 2048 = 6144, which is 6 KB. Here is the translation one step at a time (the method is the one of textbook section 16.3):
 
 ```text
 segment bits 11    →  stack, grows positive = 0
-offset bits        =  3 KB
-negative offset    =  3 KB − 4 KB (max) = −1 KB
-bounds check          |−1 KB| ≤ 2 KB ?  yes
-physical           =  28 KB + (−1 KB) = 27 KB
+offset bits        =  6 KB
+negative offset    =  6 KB − 8 KB (max) = −2 KB
+bounds check          |−2 KB| ≤ 3 KB ?  yes
+physical           =  64 KB + (−2 KB) = 62 KB
 ```
 
-But 3 KB is measured from the wrong end. The stack's slot is 4 KB wide (the maximum segment size), and the stack hangs from its top. So the real offset is 3 KB − 4 KB = −1 KB, a **negative offset**: 1 KB below the top. The bounds check now asks whether the size of the negative offset, 1 KB, is at most the stack's size, 2 KB: it is. And the physical address is the base plus the negative offset: 28 KB + (−1 KB) = 27 KB. Check it on the picture: in physical memory the stack sits between 26 KB and 28 KB and grows from 28 toward smaller addresses; virtual 16 KB matches physical 28 KB, so virtual 15 KB, 1 KB below the top of the address space, lands 1 KB below 28, at 27. A backwards segment costs one bit and one subtraction, and the rest of the rule stays.
+But 6 KB is measured from the wrong end. The stack's slot is 8 KB wide (the maximum segment size), and the stack hangs from its top. So the real offset is 6 KB − 8 KB = −2 KB, a **negative offset**: 2 KB below the top. The bounds check now asks whether the size of the negative offset, 2 KB, is at most the stack's size, 3 KB: it is. And the physical address is the base plus the negative offset: 64 KB + (−2 KB) = 62 KB. Check it on the picture: in physical memory the stack sits between 61 KB and 64 KB and grows from 64 toward smaller addresses; virtual 32 KB matches physical 64 KB, so virtual 30 KB, 2 KB below the top of the address space, lands 2 KB below 64, at 62. A backwards segment costs one bit and one subtraction, and the rest of the rule stays.
 
 ### Extra 4 <span class="lbl lbl-deeper">Deeper, Q1</span> Protection bits, and one shared copy of the code {#extra-4 data-toc-label="Extra 4 [Deeper, Q1] Protection bits, and one shared copy of the code"}
 
-The register table has a base, a size and a direction. One more column turns out to matter a great deal: it is why your machine can run a hundred programs with one copy of the **C library** in memory (`libc`, the standard set of functions every C program uses, `printf` and `malloc` among them). The problem it solves: every process uses the same library code, and giving each process its own copy of it would waste memory. Sharing one copy is safe only if no process can change it. OSTEP Figure 16.5 adds the column that makes that guarantee (textbook section 16.4).
+The register table has a base, a size and a direction. One more column turns out to matter a great deal: it is why your machine can run a hundred programs with one copy of the **C library** in memory (`libc`, the standard set of functions every C program uses, `printf` and `malloc` among them). The problem it solves: every process uses the same library code, and giving each process its own copy of it would waste memory. Sharing one copy is safe only if no process can change it. One more column in the register table makes that guarantee (the textbook shows it as OSTEP Figure 16.5, in section 16.4).
 
-| Segment | Base | Size (max 4K) | Grows positive? | Protection |
+| Segment | Base | Size (max 8K) | Grows positive? | Protection |
 |---|---|---|---|---|
-| Code00 | 32K | 2K | 1 | Read-Execute |
-| Heap01 | 34K | 3K | 1 | Read-Write |
-| Stack11 | 28K | 2K | 0 | Read-Write |
+| Code 00 | 96K | 3K | 1 | Read-Execute |
+| Heap 01 | 40K | 5K | 1 | Read-Write |
+| Stack 11 | 64K | 3K | 0 | Read-Write |
 
 **Protection bits** say, per segment, which kinds of access are allowed: read, write, and execute (run the bytes as instructions). Code is read and execute; heap and stack are read and write. The hardware check gains one step: after the bounds, is this kind of access allowed in this segment? If not, the hardware raises an exception, as for a failed bounds check. And a read-only code segment makes something new possible. If a process cannot change its code, the OS can **map** the same physical copy into many address spaces (to map memory into an address space is to make a range of that process's addresses lead to it), and every process still believes the copy is its own.
 
@@ -744,31 +732,30 @@ The two processes have the library at different virtual addresses (0x7f2b4f42800
 [Section 2.2](#sec-2-2) set a rule of the game: `free(ptr)` gets the pointer and nothing else. But coalescing needs the size of the chunk that comes back, and so does putting it back on the list at all. [Section 2.3](#sec-2-3) said the answer in one sentence; Figure E5.1 draws it.
 
 <figure markdown="1">
-![Figure E5.1. OSTEP Figure 17.2 redrawn: the header just before the 20 bytes returned to the caller.](figs/fig172.svg){width=48%}
-<figcaption markdown="1">Figure E5.1. OSTEP Figure 17.2 redrawn: the header just before the 20 bytes returned to the caller.</figcaption>
+![Figure E5.1. The header just before the 24 bytes returned to the caller. Our own numbers, after the idea of OSTEP Figure 17.2.](figs/fig172.svg){width=90%}
+<figcaption markdown="1">Figure E5.1. The header just before the 24 bytes returned to the caller. Our own numbers, after the idea of OSTEP Figure 17.2.</figcaption>
 </figure>
 
-When `malloc` hands out 20 bytes, it quietly writes a small header right before them. In the textbook's example the header has two fields: the size, 20, and a **magic number**, 1234567. The caller gets `ptr`, pointing at the 20 bytes, and never sees the header above it. `hptr` (header pointer) marks where the header starts. Here is the header in C and how `free` finds it (textbook section 17.2).
+When `malloc` hands out 24 bytes, it quietly writes a small header right before them. In our example the header has two fields: the size, 24, and a **magic number**, here the constant 0xC0FFEE, kept in a field called `tag`. The caller gets `p`, pointing at the 24 bytes, and never sees the header before it. `hp` (header pointer) marks where the header starts. Here is such a header in C, written for this guide, and how a `free` finds it (textbook section 17.2 has its own version).
 
 ```c
-typedef struct {
-    int size;
-    int magic;
-} header_t;
+struct chunk_hdr {
+    int size;      // bytes handed to the caller
+    int tag;       // 0xC0FFEE while the chunk is in use
+};
 
-void free(void *ptr) {
-    header_t *hptr = (header_t *) ptr - 1;
+void my_free(void *p) {
+    struct chunk_hdr *hp = (struct chunk_hdr *) p - 1;
+    assert(hp->tag == 0xC0FFEE);
     ...
 }
 ```
 
-The header is a `struct` of two `int` fields, 4 bytes each, so 8 bytes. `free` finds it with one subtraction: `hptr = (header_t *) ptr - 1`. The `(header_t *)` tells C to treat `ptr` as a pointer to headers, and subtracting 1 from a pointer moves it back by one whole header, 8 bytes, not by one byte. So `hptr` lands exactly on the header.
+The header is a `struct` of two `int` fields, 4 bytes each, so 8 bytes. `my_free` finds it with one subtraction: `hp = (struct chunk_hdr *) p - 1`. The `(struct chunk_hdr *)` tells C to treat `p` as a pointer to headers, and subtracting 1 from a pointer moves it back by one whole header, 8 bytes, not by one byte. So `hp` lands exactly on the header.
 
-The size says how much goes back on the free list, and the region returned includes the header: 20 + 8 = 28 bytes, not 20. The magic number is a cheap sanity check. It carries no information by itself; it is a fixed constant that `malloc` writes there, so that its absence can be noticed later. When `free(ptr)` runs, it steps back to the header and checks that the magic number is still 1234567 (`assert` stops the program with an error message if the condition after it is false). If something else is there, one of two things happened: either the pointer never came from `malloc`, or a program wrote past the end of the chunk before this one and destroyed the header. Either way, `free` refuses to trust the size beside it. "Magic number" is general programming jargon for any fixed constant that marks "this is what you think it is"; the value is arbitrary, and any unlikely number would do.
+The size says how much goes back on the free list, and the region returned includes the header: 24 + 8 = 32 bytes, not 24. The magic number is a cheap sanity check. It carries no information by itself; it is a fixed constant that `malloc` writes there, so that its absence can be noticed later. When `my_free(p)` runs, it steps back to the header and checks that the tag is still 0xC0FFEE (`assert` stops the program with an error message if the condition after it is false). If something else is there, one of two things happened: either the pointer never came from `malloc`, or a program wrote past the end of the chunk before this one and destroyed the header. Either way, `my_free` refuses to trust the size beside it. "Magic number" is general programming jargon for any fixed constant that marks "this is what you think it is"; the value is arbitrary, and any unlikely number would do. (The textbook's example uses 1234567.)
 
-Hence the rule for `malloc`, in the textbook's words:
-
-> "when a user requests N bytes of memory, the library does not search for a free chunk of size N; rather, it searches for a free chunk of size N plus the size of the header." (OSTEP section 17.2) So `malloc(20)` needs a 28-byte hole. That is the same rule as line 69 of `umalloc.c` in [Section 3.2](#sec-3-2), in bytes instead of units. The header is not a textbook convenience: the next extra reads one out of a real heap.
+Hence the rule for `malloc` (OSTEP section 17.2): a request for N bytes is not served by a free chunk of N bytes. The library looks for a free chunk of N plus the size of the header. So `malloc(24)` needs a 32-byte hole. That is the same rule as line 69 of `umalloc.c` in [Section 3.2](#sec-3-2), in bytes instead of units. The header is not a textbook convenience: the next extra reads one out of a real heap.
 
 ### Extra 6 <span class="lbl lbl-deeper">Deeper, Q2</span> Reading glibc's header out of your own heap {#extra-6 data-toc-label="Extra 6 [Deeper, Q2] Reading glibc's header out of your own heap"}
 
@@ -822,80 +809,80 @@ To run it yourself on the Ubuntu machine (or any x86-64 Linux with glibc): `gcc 
 
 ### Extra 7 <span class="lbl lbl-deeper">Deeper, Q2</span> The free list lives inside the free space itself {#extra-7 data-toc-label="Extra 7 [Deeper, Q2] The free list lives inside the free space itself"}
 
-An allocator needs a list of its free chunks, and the list has to be stored somewhere. Inside `malloc` there is nothing to allocate it with: you cannot call `malloc` for a list node from inside `malloc`. The trick: a free chunk is empty by definition, so write the list node into its own first bytes. Here is the node and the code that builds the first one (textbook section 17.2).
+An allocator needs a list of its free chunks, and the list has to be stored somewhere. Inside `malloc` there is nothing to allocate it with: you cannot call `malloc` for a list node from inside `malloc`. The trick: a free chunk is empty by definition, so write the list node into its own first bytes. Here is a node and the code that builds the first one, written for this guide (textbook section 17.2 builds its list the same way).
 
 ```c
-typedef struct __node_t {
-    int              size;
-    struct __node_t *next;
-} node_t;
+struct free_node {
+    int               size;
+    struct free_node *next;
+};
 
-// mmap() returns a pointer to a chunk of free space
-node_t *head = mmap(NULL, 4096, PROT_READ|PROT_WRITE,
-                    MAP_ANON|MAP_PRIVATE, -1, 0);
-head->size   = 4096 - sizeof(node_t);
-head->next   = NULL;
+// ask the kernel for a fresh 2 KB region: this is the whole heap
+struct free_node *head = mmap(NULL, 2048, PROT_READ | PROT_WRITE,
+                              MAP_ANONYMOUS | MAP_PRIVATE, -1, 0);
+head->size = 2048 - sizeof(struct free_node);
+head->next = NULL;
 ```
 
-A node of the list has two fields: `size`, the size of the free chunk, and `next`, a pointer to the next node. The heap is one 4 KB region, obtained here with **mmap**, a system call that gives a process a fresh region of memory (the arguments ask for 4096 bytes, readable and writable, not backed by any file; `NULL` lets the kernel choose the address). Then the last two lines treat the first bytes of that region as a node, writes size 4096 − 8 = 4088 (the textbook assumes a 32-bit machine, where a pointer and an `int` are 4 bytes each, so its node is 8 bytes; on the 64-bit machines of this course the same node would take 16 bytes, like the header of [Section 3.2](#sec-3-2)) and `next` = `NULL`. One list entry, and it cost no memory of its own. The second half of the trick: a free chunk starts with {size, next}, and an allocated chunk starts with {size, magic}. The same 8 bytes carry two meanings, depending on who holds the chunk.
+A node of the list has two fields: `size`, the size of the free chunk, and `next`, a pointer to the next node. The heap is one 2 KB region, obtained here with **mmap**, a system call that gives a process a fresh region of memory (the arguments ask for 2048 bytes, readable and writable, not backed by any file; `NULL` lets the kernel choose the address). Then the last two lines treat the first bytes of that region as a node, and write size 2048 − 8 = 2040 and `next` = `NULL`. (Like the textbook, this example assumes a 32-bit machine, where a pointer and an `int` are 4 bytes each, so the node is 8 bytes; on the 64-bit machines of this course the same node would take 16 bytes, like the header of [Section 3.2](#sec-3-2).) One list entry, and it cost no memory of its own. The second half of the trick: a free chunk starts with {size, next}, and an allocated chunk starts with {size, tag}. The same 8 bytes carry two meanings, depending on who holds the chunk.
 
 <figure markdown="1">
-![Figure E7.1. OSTEP Figures 17.3 and 17.4 redrawn: the 4 KB heap at 16384 with one free chunk, then after malloc(100).](figs/fig173_174.svg){width=86%}
-<figcaption markdown="1">Figure E7.1. OSTEP Figures 17.3 and 17.4 redrawn: the 4 KB heap at 16384 with one free chunk, then after malloc(100).</figcaption>
+![Figure E7.1. A 2 KB heap at address 32768 with one free chunk (top), then after malloc(200) (bottom). Our own numbers, after the idea of OSTEP Figures 17.3 and 17.4.](figs/fig173_174.svg){width=100%}
+<figcaption markdown="1">Figure E7.1. A 2 KB heap at address 32768 with one free chunk (top), then after malloc(200) (bottom). Our own numbers, after the idea of OSTEP Figures 17.3 and 17.4.</figcaption>
 </figure>
 
-The heap sits at virtual address 16 KB, which is 16 × 1024 = 16,384. On the left (OSTEP Figure 17.3) is one green node at the top, size 4088, next 0, and the rest of the 4 KB free below it. On the right (OSTEP Figure 17.4) the program has called `malloc(100)`. The allocator needs 100 + 8 = 108 bytes, splits the chunk, and writes an amber header at 16,384 with size 100 and the magic number. The caller's pointer is 8 bytes later, 16,392. The green node moves down by 108 bytes to 16,384 + 108 = 16,492 and shrinks to 4088 − 108 = 3980. The next two drawings keep this layout: allocated chunks blue, free chunks gray, headers of allocated chunks amber, free-list nodes green. Only the numbers move.
+Say the kernel put the heap at virtual address 32 KB, which is 32 × 1024 = 32,768. The top strip is one green node at the start, size 2040, next NULL, and the rest of the 2 KB free after it. In the bottom strip the program has called `malloc(200)`. The allocator needs 200 + 8 = 208 bytes, splits the chunk, and writes an amber header at 32,768 with size 200 and the tag. The caller's pointer is 8 bytes later, 32,776. The green node moves by 208 bytes to 32,768 + 208 = 32,976 and shrinks to 2040 − 208 = 1832. The next two drawings keep this layout: allocated chunks blue, free chunks gray, headers of allocated chunks amber, free-list nodes green. Only the numbers move. (The strips are not to scale; the number under each cell is its address.)
 
 ### Extra 8 <span class="lbl lbl-deeper">Deeper, Q2</span> Freeing chunks, with and without coalescing {#extra-8 data-toc-label="Extra 8 [Deeper, Q2] Freeing chunks, with and without coalescing"}
 
 [Extra 7](#extra-7) built a heap with one free node. This extra makes two more allocations, frees one chunk in the middle, then frees the rest the wrong way on purpose, to show what a free list looks like without coalescing. Figure E8.1 is the first half.
 
 <figure markdown="1">
-![Figure E8.1. OSTEP Figures 17.5 and 17.6 redrawn: three 100-byte chunks allocated, then the middle one freed.](figs/fig175_176.svg){width=86%}
-<figcaption markdown="1">Figure E8.1. OSTEP Figures 17.5 and 17.6 redrawn: three 100-byte chunks allocated, then the middle one freed.</figcaption>
+![Figure E8.1. Three 200-byte chunks allocated (top), then the middle one freed (bottom). Our own numbers, after the idea of OSTEP Figures 17.5 and 17.6.](figs/fig175_176.svg){width=100%}
+<figcaption markdown="1">Figure E8.1. Three 200-byte chunks allocated (top), then the middle one freed (bottom). Our own numbers, after the idea of OSTEP Figures 17.5 and 17.6.</figcaption>
 </figure>
 
-After three calls of `malloc(100)` (left, OSTEP Figure 17.5), the first 3 × 108 = 324 bytes are taken: a header and 100 bytes, three times, at 16,384, 16,492 and 16,600 (each 108 after the last). The free list is still one node, now at 16,384 + 324 = 16,708, with 4088 − 324 = 3764 bytes.
+After three calls of `malloc(200)` (top strip), the first 3 × 208 = 624 bytes are taken: a header and 200 bytes, three times, at 32,768, 32,976 and 33,184 (each 208 after the last). The free list is still one node, now at 32,768 + 624 = 33,392, with 2040 − 624 = 1416 bytes.
 
-The program frees the middle chunk. Its pointer is 16,500: the start of the heap, 16,384, plus the 108 of the first chunk, plus the 8-byte header of this one (16,384 + 108 + 8 = 16,500; `sptr` in the figure). `free` steps back 8 bytes to the header at 16,492, and those 8 bytes change meaning from {size, magic} to {size, next}. This allocator inserts at the head of the list, so `head` now points at 16,492, whose `next` is the old head, 16,708 (right, OSTEP Figure 17.6). Two entries at last: a small hole of 100, then the big chunk. That is the normal state of a heap: holes of assorted sizes, in the order they happened to be freed.
+The program frees the middle chunk. Its pointer is 32,984: the start of the heap, 32,768, plus the 208 of the first chunk, plus the 8-byte header of this one (32,768 + 208 + 8 = 32,984). `free` steps back 8 bytes to the header at 32,976, and those 8 bytes change meaning from {size, tag} to {size, next}. This allocator inserts at the head of the list, so `head` now points at 32,976, whose `next` is the old head, 33,392 (bottom strip). Two entries at last: a small hole of 200, then the big chunk. That is the normal state of a heap: holes of assorted sizes, in the order they happened to be freed.
 
 <figure markdown="1">
-![Figure E8.2. OSTEP Figure 17.7 redrawn: the last two chunks freed without coalescing.](figs/fig177.svg){width=44%}
-<figcaption markdown="1">Figure E8.2. OSTEP Figure 17.7 redrawn: the last two chunks freed without coalescing.</figcaption>
+![Figure E8.2. The last two chunks freed without coalescing. Our own numbers, after the idea of OSTEP Figure 17.7.](figs/fig177.svg){width=100%}
+<figcaption markdown="1">Figure E8.2. The last two chunks freed without coalescing. Our own numbers, after the idea of OSTEP Figure 17.7.</figcaption>
 </figure>
 
-Now the last two allocated chunks come back, and the allocator makes the classic mistake: it only pushes each onto the list, with no coalescing. Every byte of the heap is free. But the list (Figure E8.2) has four green nodes, 100, 100, 100 and 3764, and `head` points into the middle, at 16,600, because that chunk was freed last. Figure E8.3 draws the same list as a list.
+Now the last two allocated chunks come back, first the one at 32,768 and then the one at 33,184, and the allocator makes the classic mistake: it only pushes each onto the list, with no coalescing. Every byte of the heap is free. But the list (Figure E8.2) has four green nodes, 200, 200, 200 and 1416, and `head` points into the middle, at 33,184, because that chunk was freed last. Figure E8.3 draws the same list as a list.
 
 <figure markdown="1">
 ![Figure E8.3. The same list drawn as a list.](figs/noncoalesced_list.svg){width=90%}
 <figcaption markdown="1">Figure E8.3. The same list drawn as a list.</figcaption>
 </figure>
 
-It reads 16,600, 16,384, 16,492, 16,708: free order, not address order, so neighbors do not even sit next to each other in the list. The free bytes add up to 100 + 100 + 100 + 3764 = 4064, which is 4096 minus four 8-byte headers (4096 − 32 = 4064). Compare it with the 4088 free bytes of the single chunk at the start: each of the three chunks handed out brought a header of its own, 3 × 8 = 24 bytes, and those headers stay in place after the chunks are freed, so 4088 − 24 = 4064. Coalescing would merge the four chunks and win those 24 bytes back. A request for 3800 bytes walks the list and fails: no hole holds 3800, though 4064 bytes are free. A request for 200 would succeed from the 3764-byte chunk, but only after skipping three useless holes first. The textbook calls this a big mess, and the fix is coalescing.
+It reads 33,184, 32,768, 32,976, 33,392: free order, not address order, so neighbors do not even sit next to each other in the list. The free bytes add up to 200 + 200 + 200 + 1416 = 2016, which is 2048 minus four 8-byte headers (2048 − 32 = 2016). Compare it with the 2040 free bytes of the single chunk at the start: each of the three chunks handed out brought a header of its own, 3 × 8 = 24 bytes, and those headers stay in place after the chunks are freed, so 2040 − 24 = 2016. Coalescing would merge the four chunks and win those 24 bytes back. A request for 1500 bytes walks the list and fails: no hole holds 1500, though 2016 bytes are free. A request for 300 would succeed from the 1416-byte chunk, but only after skipping three useless holes first. The textbook calls a list in this state a big mess, and the fix is coalescing.
 
-Coalesce: walk the list and merge chunks whose addresses touch. 16,384 + 108 = 16,492, 16,492 + 108 = 16,600, and 16,600 + 108 = 16,708, so all four touch, end to start. Merged, one node at 16,384 with size 4088 remains, exactly OSTEP Figure 17.3: the heap is whole again. One last mechanism (textbook section 17.2, growing the heap). When the whole heap is too small, an allocator may return `NULL`, which is honest if unhelpful. Most instead ask the OS for more with a system call, `sbrk` on Unix (the family of systems Linux belongs to): the OS finds free physical memory, adds it to the end of the address space, and reports where the heap now ends. That is heap growth seen from the library's side. A free list is only as honest as its coalescing, and `umalloc.c` coalesces on every free ([Extra 11](#extra-11)).
+Coalesce: walk the list and merge chunks whose addresses touch. 32,768 + 208 = 32,976, 32,976 + 208 = 33,184, and 33,184 + 208 = 33,392, so all four touch, end to start. Merged, one node at 32,768 with size 2040 remains, exactly the top strip of Figure E7.1: the heap is whole again. One last mechanism (textbook section 17.2, growing the heap). When the whole heap is too small, an allocator may return `NULL`, which is honest if unhelpful. Most instead ask the OS for more with a system call, `sbrk` on Unix (the family of systems Linux belongs to): the OS finds free physical memory, adds it to the end of the address space, and reports where the heap now ends. That is heap growth seen from the library's side. A free list is only as honest as its coalescing, and `umalloc.c` coalesces on every free ([Extra 11](#extra-11)).
 
 ### Extra 9 <span class="lbl lbl-deeper">Deeper, Q2</span> Fit policies: best, worst, first and next fit, with a verdict on each {#extra-9 data-toc-label="Extra 9 [Deeper, Q2] Fit policies: best, worst, first and next fit, with a verdict on each"}
 
 [Section 3.1](#sec-3-1) ran three policies on one list to show that each leaves a sliver. When several holes fit, though, the choice also has a price in time, and the textbook gives each policy a verdict. Here is an exercise; do it before reading the table.
 
 <figure markdown="1">
-![Figure E9.1. The free list before the request. Following textbook section 17.3.](figs/fit_question.svg){width=60%}
-<figcaption markdown="1">Figure E9.1. The free list before the request. Following textbook section 17.3.</figcaption>
+![Figure E9.1. The free list before the request. Our own list; the policies are those of textbook section 17.3.](figs/fit_question.svg){width=90%}
+<figcaption markdown="1">Figure E9.1. The free list before the request. Our own list; the policies are those of textbook section 17.3.</figcaption>
 </figure>
 
-The list from the head holds holes of 10, 30 and 20 bytes, and a request arrives for 15 (headers ignored). Best fit scans every hole and takes the smallest one that is big enough. Worst fit scans every hole and takes the largest. First fit walks from the head and stops at the first hole that fits. For each, write the list as it looks afterwards. Then two more things: which strategies walked the whole list and which could stop early, and whether each leftover is a useful hole or a sliver nobody will ask for.
+The list from the head holds holes of 30, 12, 45 and 20 bytes, the list of [Section 3.1](#sec-3-1), and a request arrives for 18 (headers ignored). Best fit scans every hole and takes the smallest one that is big enough. Worst fit scans every hole and takes the largest. First fit walks from the head and stops at the first hole that fits. For each, write the list as it looks afterwards. Then two more things: which strategies walked the whole list and which could stop early, and whether each leftover is a useful hole or a sliver nobody will ask for.
 
 | Strategy | Takes | List after | Search cost | Verdict (§17.3) |
 |---|---|---|---|---|
-| Best fit | 20 (smallest that fits) | 10 → 30 → 5 | whole list | least waste per request, but leaves slivers (the 5); naive versions pay for the exhaustive search |
-| Worst fit | 30 (largest) | 10 → 15 → 20 | whole list | tries to keep big holes; studies show it performs badly, with excess fragmentation and high overhead |
-| First fit | 30 (first that fits) | 10 → 15 → 20 | stops at the 2nd node | fast; same result as worst fit here by accident; tends to pollute the front of the list with small objects |
+| Best fit | 20 (smallest that fits) | 30 → 12 → 45 → 2 | whole list | least waste per request, but leaves slivers (the 2); a simple version pays for searching every hole |
+| Worst fit | 45 (largest) | 30 → 12 → 27 → 20 | whole list | tries to keep big holes; studies find it does badly: more fragmentation, and still a full search |
+| First fit | 30 (first that fits) | 12 → 12 → 45 → 20 | stops at the 1st node | fast; small leftovers tend to collect at the front of the list |
 | Next fit | starts where the last search stopped | same as first fit | stops early | first fit with a roving pointer, so the front of the list is not chewed up; similar performance |
 
-Best fit takes the 20 and leaves 5: 10, 30, 5. Least waste on this request, a 5-byte sliver nobody will want, and a scan of every hole. Worst fit takes the 30 and leaves 15: 10, 15, 20. The hope is to keep big holes big, but studies are blunt: worst fit leads to more fragmentation and still has the cost of a full scan. First fit walks: 10 is too small, 30 fits, stop. The same list as worst fit here, by accident, but cheaper: two holes examined instead of three. Its weakness is that slivers collect at the front of the list, where every search starts. **Next fit** is first fit with a roving pointer: each search begins where the previous one stopped, so the front of the list is not chewed up; its performance is similar to first fit. `umalloc.c` does exactly this ([Section 3.2](#sec-3-2)).
+Best fit takes the 20 and leaves 2: 30, 12, 45, 2. Least waste on this request, a 2-byte sliver nobody will want, and a scan of every hole. Worst fit takes the 45 and leaves 27: 30, 12, 27, 20. The hope is to keep big holes big, but studies are blunt: worst fit leads to more fragmentation and still has the cost of a full scan. First fit walks: 30 fits, stop. One hole examined instead of four, and a 12-byte leftover at the front. Its weakness is that such leftovers collect at the front of the list, where every search starts. **Next fit** is first fit with a roving pointer: each search begins where the previous one stopped, so the front of the list is not chewed up; its performance is similar to first fit. `umalloc.c` does exactly this ([Section 3.2](#sec-3-2)).
 
-One more fact: keeping the list in address order makes first fit's coalescing easy (neighbors in memory are neighbors in the list) and tends to lower fragmentation. And the tip once more: if 1000 solutions exist, no great one does; the one real way out is never to allocate memory in variable-sized chunks.
+One more fact: keeping the list in address order makes first fit's coalescing easy (neighbors in memory are neighbors in the list) and tends to lower fragmentation. And the tip once more: where a thousand solutions exist, none is great; the one real way out is never to hand out memory in pieces of different sizes.
 
 ### Extra 10 <span class="lbl lbl-deeper">Deeper, Q3</span> Segregated lists and buddy allocation, both running inside Linux {#extra-10 data-toc-label="Extra 10 [Deeper, Q3] Segregated lists and buddy allocation, both running inside Linux"}
 
@@ -923,14 +910,14 @@ Each line is one cache; the first five number columns are the number of objects 
 <figcaption markdown="1">Figure E10.1. One task_struct slab drawn to scale, and one kmalloc-64 page.</figcaption>
 </figure>
 
-One `task_struct` slab is 8 pages, 8 × 4096 = 32,768 bytes. Five objects of 5824 bytes take 5 × 5824 = 29,120, so 32,768 − 29,120 = 3,648 bytes are left over in every slab: internal fragmentation, the price of a fixed slot count. 120 slots ÷ 5 slots per slab = 24 slabs. Of the 120 objects, 110 are in use, so 10 objects are pre-initialized and waiting (the amber one is free right now, ready before the next process is created). The `kmalloc-64` page is the other extreme: 64 slots, nothing left over. No search, no split, and no external fragmentation, because every object in the page has the same size; only internal fragmentation, inside a slot: a 40-byte request wastes 64 − 40 = 24 bytes. Figure E10.2 is the second idea, OSTEP Figure 17.8.
+One `task_struct` slab is 8 pages, 8 × 4096 = 32,768 bytes. Five objects of 5824 bytes take 5 × 5824 = 29,120, so 32,768 − 29,120 = 3,648 bytes are left over in every slab: internal fragmentation, the price of a fixed slot count. 120 slots ÷ 5 slots per slab = 24 slabs. Of the 120 objects, 110 are in use, so 10 objects are pre-initialized and waiting (the amber one is free right now, ready before the next process is created). The `kmalloc-64` page is the other extreme: 64 slots, nothing left over. No search, no split, and no external fragmentation, because every object in the page has the same size; only internal fragmentation, inside a slot: a 40-byte request wastes 64 − 40 = 24 bytes. Figure E10.2 is the second idea.
 
 <figure markdown="1">
-![Figure E10.2. OSTEP Figure 17.8 redrawn: buddy allocation, only powers of two. Following textbook section 17.4.](figs/fig178.svg){width=70%}
-<figcaption markdown="1">Figure E10.2. OSTEP Figure 17.8 redrawn: buddy allocation, only powers of two. Following textbook section 17.4.</figcaption>
+![Figure E10.2. Buddy allocation, only powers of two: a 20 KB request served from a 256 KB block. Our own numbers, after the idea of OSTEP Figure 17.8.](figs/fig178.svg){width=100%}
+<figcaption markdown="1">Figure E10.2. Buddy allocation, only powers of two: a 20 KB request served from a 256 KB block. Our own numbers, after the idea of OSTEP Figure 17.8.</figcaption>
 </figure>
 
-**Buddy allocation** hands out only blocks whose size is a power of two. Memory starts as one block of 2^N bytes. A request splits it in halves until the piece just fits: a 7 KB request from a 64 KB block splits 64 into 32 and 32, one 32 into 16 and 16, one 16 into 8 and 8, and hands out an 8 KB block (the dark box in OSTEP Figure 17.8). 8 − 7 = 1 KB is wasted inside it: the price of powers of two. The payoff is on `free`. When the 8 KB block comes back, the allocator checks its **buddy**, the other half of the 16 KB block it was split from. If the buddy is free, the two merge into 16 KB; then that block's buddy is checked, and so on up. Finding the buddy is easy, because a block and its buddy differ in exactly one bit of their address (for 8 KB blocks, the bit worth 8 KB). For example, the 8 KB block at address 16 KB = 16,384 is 0100 0000 0000 0000 in binary, and its buddy at 24 KB = 24,576 is 0110 0000 0000 0000: they differ only in the bit worth 8192, and together they make the 16 KB block that starts at 16 KB. Linux keeps all of physical memory this way, and `/proc/buddyinfo` lists, per **zone** of memory (Linux divides physical memory into a few zones by address range; Normal is the main one), how many free blocks it has of each size.
+**Buddy allocation** hands out only blocks whose size is a power of two. Memory starts as one block of 2^N bytes. A request splits it in halves until the piece just fits: a 20 KB request from a 256 KB block splits 256 into 128 and 128, one 128 into 64 and 64, one 64 into 32 and 32, and hands out a 32 KB block (the dark box in Figure E10.2). 32 − 20 = 12 KB is wasted inside it: the price of powers of two. The payoff is on `free`. When the 32 KB block comes back, the allocator checks its **buddy**, the other half of the 64 KB block it was split from. If the buddy is free, the two merge into 64 KB; then that block's buddy is checked, and so on up. Finding the buddy is easy, because a block and its buddy differ in exactly one bit of their address (for 32 KB blocks, the bit worth 32 KB). For example, the 32 KB block at address 64 KB = 65,536 is 1 0000 0000 0000 0000 in binary, and its buddy at 96 KB = 98,304 is 1 1000 0000 0000 0000: they differ only in the bit worth 32,768, and together they make the 64 KB block that starts at 64 KB. Linux keeps all of physical memory this way, and `/proc/buddyinfo` lists, per **zone** of memory (Linux divides physical memory into a few zones by address range; Normal is the main one), how many free blocks it has of each size.
 
 *`buddyinfo.out` (`cat /proc/buddyinfo`), verbatim*
 
@@ -981,7 +968,7 @@ free(void *ap)
 }
 ```
 
-Line 29: `bp = (Header*)ap - 1` steps back one header from the caller's pointer: the `hptr = ptr - 1` of [Extra 5](#extra-5), with this file's 16-byte header. Lines 30 to 32 then walk the list, which is kept in address order, and stop at the node `p` such that the returned chunk `bp` lies between `p` and the node after it (`!` means "not", `&&` means "and", `||` means "or"). Line 31 handles the one place where the circular list wraps around from its highest address back to its lowest, so a chunk beyond either end also finds its spot.
+Line 29: `bp = (Header*)ap - 1` steps back one header from the caller's pointer: the `hp = p - 1` of [Extra 5](#extra-5), with this file's 16-byte header. Lines 30 to 32 then walk the list, which is kept in address order, and stop at the node `p` such that the returned chunk `bp` lies between `p` and the node after it (`!` means "not", `&&` means "and", `||` means "or"). Line 31 handles the one place where the circular list wraps around from its highest address back to its lowest, so a chunk beyond either end also finds its spot.
 
 Lines 33 to 35: if `bp` ends exactly where the next free chunk begins (`bp + bp->s.size == p->s.ptr`, adding the size in headers), that chunk is absorbed into `bp`: its size is added and its `next` pointer taken over. Coalescing toward larger addresses. Lines 38 to 40: if the previous free chunk ends exactly where `bp` begins, `bp` is absorbed into it. Coalescing toward smaller addresses. So `free` merges both ways on every call, and the big mess of [Extra 8](#extra-8) cannot happen here. Line 43 parks the roving pointer at `p`. Here is the other function.
 

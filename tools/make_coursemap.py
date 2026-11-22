@@ -54,8 +54,8 @@ PIECES = [
                 ("I/O devices and drivers", "36", "w11/class-1/"),
                 ("Hard disk drives", "37", "w11/class-2/")]),
             ("w12", "Week 12 · Files", "files, directories, inodes", [
-                ("Files and directories", "39", None),
-                ("File-system implementation: inodes", "40", None)]),
+                ("Files and directories", "39", "w12/class-1/"),
+                ("File-system implementation: inodes", "40", "w12/class-2/")]),
             ("w13", "Week 13 · Fast and safe", "locality; crash consistency", [
                 ("The Fast File System", "41", None),
                 ("Crash consistency: fsck and journaling", "42", None)]),

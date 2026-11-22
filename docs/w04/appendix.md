@@ -34,7 +34,7 @@ When you see an address such as 0x87f36000, do not panic. It is just a number, w
 
 Memory sizes come in powers of two. 2^10 = 1024 is a **kilobyte** (KB). 2^20 is a **megabyte** (MB). 2^30 is a **gigabyte** (GB). 2^40 is a **terabyte** (TB). When you multiply powers of two, you add the exponents: 2^20 × 2^2 = 2^22, which is how 2^20 table entries of 4 bytes become 4 MB. When you divide, you subtract them: 2^32 ÷ 2^12 = 2^20. Read that backwards and you can name any power of two: 2^38 = 2^8 × 2^30 = 256 × 2^30, so 2^38 bytes is 256 GB. You will also see these units written KiB, MiB, GiB and TiB. The extra i is the careful spelling for "the power of two, not the power of ten". In this guide both spellings mean the power of two, so 256 GiB and 256 GB are the same number, 2^38 bytes.
 
-Check this: 4 KB is 4 × 1024 = 4096 bytes = 2^12 bytes. So a page of 4 KB has 4096 byte positions, and naming one position inside it needs 12 bits. And 16 KB is 16 × 1024 = 16,384 = 2^14 bytes, so the textbook's 16 KB address space needs 14-bit addresses.
+Check this: 4 KB is 4 × 1024 = 4096 bytes = 2^12 bytes. So a page of 4 KB has 4096 byte positions, and naming one position inside it needs 12 bits. And 32 KB is 32 × 1024 = 32,768 = 2^15 bytes, so the 32 KB address space of [Chapter 1](class-1.md#chapter-1) needs 15-bit addresses.
 
 ## What an address is {#appendix-a-address}
 

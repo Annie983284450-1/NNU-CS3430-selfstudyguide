@@ -77,6 +77,10 @@ extra_javascript:
   - assets/anim/w11disk.js
   - assets/anim/w11seek.js
   - assets/anim/w11sptf.js
+  - assets/anim/w12offset.js
+  - assets/anim/w12links.js
+  - assets/anim/w12symlink.js
+  - assets/anim/w12readpath.js
   - assets/anim/stepper.js
 
 markdown_extensions:
@@ -174,6 +178,12 @@ nav:
           - "Class 2 · Hard disk drives: the interface, the cost, the order": w11/class-2.md
           - Exercises and answers: w11/review.md
           - "Appendix A · The program behind the Linux captures": w11/appendix.md
+      - "Week 12 · Files, directories, and file system implementation":
+          - Start here: w12/index.md
+          - "Class 1 · Files, directories, links": w12/class-1.md
+          - "Class 2 · Inside a file system: layout, inodes, cost, caching": w12/class-2.md
+          - Exercises and answers: w12/review.md
+          - "Appendix A · How the captures were made": w12/appendix.md
   - Labs:
       - Start here: labs/index.md
       - "Lab 0 · setup":
