@@ -107,6 +107,18 @@ ANIMS = [
     # Week 12, class 2
     ("w12/class-2.md", "sec-6-4", "w12readpath", "after:And look at the two bitmap columns",
      "Step through the eleven requests yourself, in order, and check the tally of each structure at the end."),
+    # Week 13, class 1
+    ("w13/class-1.md", "sec-1-3", "w13frag", "fig",
+     "Step through the three steps yourself: Q and S go on the free list in the order they were freed, T takes the next free blocks, and reading T then needs a jump past R."),
+    ("w13/class-1.md", "sec-3-2", "w13place", "fig",
+     "Step through both placements yourself: the simple rule of Section 3.1, one item at a time, and then FFS's two rules, one decision at a time."),
+    # Week 13, class 2
+    ("w13/class-2.md", "sec-7-5", "w13journal", "end",
+     "Step through the five moments of one journaled append yourself: at each one, see what the journal and the three homes hold, and what a crash right then leaves after recovery."),
+    ("w13/class-2.md", "sec-7-10", "w13xv6log", "fig",
+     "Step through it yourself: first commit() line by line on the 3 blocks of this run, then the run that crashed right after line 199, where recovery reads n = 3 and prints one recovering line for each block it copies home."),
+    ("w13/class-2.md", "sec-8-3", "w13ordered", "fig",
+     "Step through both orders yourself: writing the data after the commit, with a crash between TxE and the data, and ordered journaling, which writes the data first, with what a crash at each step would leave."),
     # Q&A pages: an answer that explains the same process gets the same animation, right after its figure.
     # Each Q&A page sits on the week whose guide teaches its chapter: w08/qa.md chapter 28, w09/qa.md chapters 29 to 31,
     # w10/qa.md chapters 32 and 33 (its three animations are in w10qa.js).

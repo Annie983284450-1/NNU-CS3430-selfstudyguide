@@ -29,6 +29,7 @@ python3 tools/guide2site.py W10 "$SLIDES/W10/Self-study guide/W10_ConcurrencyBug
         --qa "$SLIDES/W10/Q&A/W10_ConcurrencyBugs_Events_QA.md" "$SLIDES/W10/Q&A/W10_ConcurrencyBugs_Events_QA_figs"
 python3 tools/guide2site.py W11 "$SLIDES/W11/Self-study guide/W11_IODevices_Disks_SelfStudy.md" "$SLIDES/W11/Self-study guide/W11_SelfStudy_figs"
 python3 tools/guide2site.py W12 "$SLIDES/W12/Self-study guide/W12_FilesAndFileSystems_SelfStudy.md" "$SLIDES/W12/Self-study guide/W12_SelfStudy_figs"
+python3 tools/guide2site.py W13 "$SLIDES/W13/Self-study guide/W13_FastFileSystem_SelfStudy.md" "$SLIDES/W13/Self-study guide/W13_SelfStudy_figs"
 
 # Each week's answers fold under their exercises (guide2site does this as it writes a review page; this redoes
 # any page that still has a separate Answers block, and retargets "Answer N" links).

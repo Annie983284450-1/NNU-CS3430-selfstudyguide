@@ -57,8 +57,8 @@ PIECES = [
                 ("Files and directories", "39", "w12/class-1/"),
                 ("File-system implementation: inodes", "40", "w12/class-2/")]),
             ("w13", "Week 13 · Fast and safe", "locality; crash consistency", [
-                ("The Fast File System", "41", None),
-                ("Crash consistency: fsck and journaling", "42", None)]),
+                ("The Fast File System", "41", "w13/class-1/"),
+                ("Crash consistency: fsck and journaling", "42", "w13/class-2/")]),
             ("w14", "Week 14 · Logs and flash", "LFS; SSDs; data integrity", [
                 ("Log-structured file systems; flash SSDs", "43, 44", None),
                 ("Data integrity and protection", "45", None)]),

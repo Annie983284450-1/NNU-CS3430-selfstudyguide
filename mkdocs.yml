@@ -81,6 +81,11 @@ extra_javascript:
   - assets/anim/w12links.js
   - assets/anim/w12symlink.js
   - assets/anim/w12readpath.js
+  - assets/anim/w13frag.js
+  - assets/anim/w13place.js
+  - assets/anim/w13journal.js
+  - assets/anim/w13xv6log.js
+  - assets/anim/w13ordered.js
   - assets/anim/stepper.js
 
 markdown_extensions:
@@ -184,6 +189,12 @@ nav:
           - "Class 2 · Inside a file system: layout, inodes, cost, caching": w12/class-2.md
           - Exercises and answers: w12/review.md
           - "Appendix A · How the captures were made": w12/appendix.md
+      - "Week 13 · Placing files on a disk: the Fast File System":
+          - Start here: w13/index.md
+          - "Class 1 · Why the old file system was slow, and how FFS keeps related data together": w13/class-1.md
+          - "Class 2 · When the power fails mid-update: fsck and journaling": w13/class-2.md
+          - Exercises and answers: w13/review.md
+          - "Appendix A · The numbers, checked a second way": w13/appendix.md
   - Labs:
       - Start here: labs/index.md
       - "Lab 0 · setup":

@@ -519,7 +519,7 @@ def main():
 # NO_DECK_WORDS (their figures redrawn, their prose rewritten) also may not say "slide", "deck" or "PowerPoint".
 SLIDE_NUM = re.compile(r"\bslides?\s+\d+", re.I)
 DECK_WORD = re.compile(r"\b(slides?|decks?|deck's|PowerPoint)\b(?! (right|left|up|down|every|over|toward|into|along|bits|that|them|it|the|n)\b)", re.I)
-NO_DECK_WORDS = {"w01","w02","w03","w04","w05", "w06", "w07", "w08", "w09", "w10", "w11", "w12"}
+NO_DECK_WORDS = {"w01","w02","w03","w04","w05", "w06", "w07", "w08", "w09", "w10", "w11", "w12", "w13"}
 
 
 def check_no_slide_refs(wk, outdir):
