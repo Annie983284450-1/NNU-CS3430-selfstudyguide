@@ -56,6 +56,7 @@ if [ -n "$LABS" ]; then
   python3 tools/lab2site.py labs/lab2-syscall.yml "$LABS/lab2-syscall-INSTRUCTOR/instructor-notes/LAB2_SESSION_MASTER_v2.md"
   python3 tools/lab2site.py labs/lab3-pgtbl.yml   "$LABS/lab3-pgtbl-INSTRUCTOR/instructor-notes/LAB3_SESSION_MASTER_v1.md"
   python3 tools/lab2site.py labs/lab4-lock.yml    "$LABS/lab4-lock-INSTRUCTOR/instructor-notes/LAB4_SESSION_MASTER.md"
+  python3 tools/lab2site.py labs/lab5-fs.yml      "$LABS/lab5-fs-INSTRUCTOR/instructor-notes/LAB5_SESSION_MASTER.md"
 else
   echo "COMP3430_labs_v2 not found next to the course folder: lab pages left as they are"
 fi

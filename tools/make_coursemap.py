@@ -75,7 +75,7 @@ LABS = [
     ("Lab 2 · syscall", "new system calls; a sandbox", "labs/lab2/", [("w02", 2), ("w03", 1), ("w03", 2), ("w04", 1)]),
     ("Lab 3 · pgtbl", "page tables; superpages", "labs/lab3/", [("w04", 2), ("w05", 1)]),
     ("Lab 4 · lock", "locks inside the kernel", "labs/lab4/", [("w08", 1), ("w08", 2), ("w09", 1), ("w09", 2)]),
-    ("Lab 5 · fs", "large files; symbolic links", None, [("w12", 2)]),
+    ("Lab 5 · fs", "large files; symbolic links", "labs/lab5/", [("w12", 1), ("w12", 2)]),
 ]
 LAB_COLOR = "#00838f"
 

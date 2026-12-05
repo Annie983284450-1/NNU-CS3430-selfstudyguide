@@ -227,7 +227,8 @@ Click any box to open that page. Grey boxes are weeks and labs that are not on t
 <path d="M1090,755 C1118,755 1118,782 1146,782" fill="none" stroke="#00838f" stroke-width="1.4" stroke-dasharray="4 3" opacity="0.85"/>
 <path d="M1090,809 C1118,809 1118,782 1146,782" fill="none" stroke="#00838f" stroke-width="1.4" stroke-dasharray="4 3" opacity="0.85"/>
 <path d="M1090,844 C1118,844 1118,782 1146,782" fill="none" stroke="#00838f" stroke-width="1.4" stroke-dasharray="4 3" opacity="0.85"/>
-<path d="M1090,1125 C1118,1125 1118,1125 1146,1125" fill="none" stroke="#c9ced6" stroke-width="1.4" stroke-dasharray="4 3" opacity="1"/>
+<path d="M1090,1090 C1118,1090 1118,1108 1146,1108" fill="none" stroke="#00838f" stroke-width="1.4" stroke-dasharray="4 3" opacity="0.85"/>
+<path d="M1090,1125 C1118,1125 1118,1108 1146,1108" fill="none" stroke="#00838f" stroke-width="1.4" stroke-dasharray="4 3" opacity="0.85"/>
 <a href="labs/lab0/" class="cmap-link"><title>Lab 0 · setup</title><rect x="1146" y="51" width="176" height="40" rx="7" fill="#f2fafa" stroke="#00838f" stroke-width="1.4"/>
 <text x="1157" y="66" font-family="Source Sans 3, Helvetica Neue, Arial, sans-serif" font-size="12.5" font-weight="600" fill="#1b2430">Lab 0 · setup</text>
 <text x="1157" y="80" font-family="Source Sans 3, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#5b6675">build and boot xv6</text></a>
@@ -243,9 +244,9 @@ Click any box to open that page. Grey boxes are weeks and labs that are not on t
 <a href="labs/lab4/" class="cmap-link"><title>Lab 4 · lock</title><rect x="1146" y="762" width="176" height="40" rx="7" fill="#f2fafa" stroke="#00838f" stroke-width="1.4"/>
 <text x="1157" y="777" font-family="Source Sans 3, Helvetica Neue, Arial, sans-serif" font-size="12.5" font-weight="600" fill="#1b2430">Lab 4 · lock</text>
 <text x="1157" y="791" font-family="Source Sans 3, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#5b6675">locks inside the kernel</text></a>
-<g class="cmap-soon"><title>Lab 5 · fs (coming later in the term)</title><rect x="1146" y="1105" width="176" height="40" rx="7" fill="#f3f4f6" stroke="#c9ced6" stroke-width="1.4"/>
-<text x="1157" y="1120" font-family="Source Sans 3, Helvetica Neue, Arial, sans-serif" font-size="12.5" font-weight="600" fill="#8a919c">Lab 5 · fs</text>
-<text x="1157" y="1134" font-family="Source Sans 3, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#a3a9b3">large files; symbolic links</text></g>
+<a href="labs/lab5/" class="cmap-link"><title>Lab 5 · fs</title><rect x="1146" y="1087" width="176" height="40" rx="7" fill="#f2fafa" stroke="#00838f" stroke-width="1.4"/>
+<text x="1157" y="1102" font-family="Source Sans 3, Helvetica Neue, Arial, sans-serif" font-size="12.5" font-weight="600" fill="#1b2430">Lab 5 · fs</text>
+<text x="1157" y="1116" font-family="Source Sans 3, Helvetica Neue, Arial, sans-serif" font-size="10.5" fill="#5b6675">large files; symbolic links</text></a>
 </svg>
 
 </div>
@@ -277,6 +278,7 @@ Follow-along steps on xv6 that run the ideas of the weeks above on a real kernel
 - [Lab 2 · syscall: two new system calls, and a sandbox](labs/lab2/index.md) (goes with Weeks 2 to 4)
 - [Lab 3 · pgtbl: read, print and reshape a page table](labs/lab3/index.md) (goes with Weeks 4 and 5)
 - [Lab 4 · lock: per-CPU memory, and a reader-writer lock](labs/lab4/index.md) (goes with Weeks 8 and 9)
+- [Lab 5 · fs: large files, and symbolic links](labs/lab5/index.md) (goes with Week 12)
 
 ## How a week is laid out
 

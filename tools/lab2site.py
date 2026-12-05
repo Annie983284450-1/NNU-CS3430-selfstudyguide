@@ -61,6 +61,8 @@ def student(t):
     t = strip_block(t, "ANSWER")
     t = t.replace("<!-- BLANK -->\n", "").replace("<!-- BLANK -->", "")
     t = re.sub(r"^<!-- (FROM|CAP) [^>]*-->\n", "", t, flags=re.M)
+    # Lab 5 on: EDIT and PROC provenance comments (a PROC line can contain "=>")
+    t = re.sub(r"^<!-- (EDIT|PROC) .*?-->\n", "", t, flags=re.M)
     # Lab 4 on: the HTML guide's fold markers; the site folds by heading instead
     t = re.sub(r"^<!-- /?FOLD[^>]*-->\n", "", t, flags=re.M)
     return t

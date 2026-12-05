@@ -249,4 +249,13 @@ nav:
           - "Step 4 · A reader-writer lock": labs/lab4/step-4.md
           - "Step 5 · rwshared": labs/lab4/step-5.md
           - "Step 6 · time.txt and the grader": labs/lab4/step-6.md
+      - "Lab 5 · fs":
+          - "Overview": labs/lab5/index.md
+          - "Step 0 · The starter: 268 blocks": labs/lab5/step-0.md
+          - "Step 1 · A doubly-indirect block": labs/lab5/step-1.md
+          - "Step 2 · Give the blocks back": labs/lab5/step-2.md
+          - "Step 3 · symlink": labs/lab5/step-3.md
+          - "Step 4 · readlink": labs/lab5/step-4.md
+          - "Step 5 · nblocks": labs/lab5/step-5.md
+          - "Step 6 · time.txt and the grader": labs/lab5/step-6.md
   - License: license.md
